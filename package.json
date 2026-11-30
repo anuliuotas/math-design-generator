@@ -1,0 +1,14 @@
+{
+  "name": "lampshade-generator",
+  "version": "1.0.0",
+  "description": "Laser-cut veneer lampshade: L-system trees and ferns in a Voronoi field",
+  "private": true,
+  "scripts": {
+    "export": "node tools/export.js",
+    "coupon": "node tools/coupon.js"
+  },
+  "dependencies": {
+    "clipper-lib": "6.4.2",
+    "d3-delaunay": "6.0.4"
+  }
+}

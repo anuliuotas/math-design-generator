@@ -1,0 +1,1553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Branch & cell lampshade</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,750&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/clipper-lib@6.4.2/clipper.js"></script>
+<style>
+:root{
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  --bg:#e5e7ea; --panel:#f3f4f5; --ink:#1f2329; --muted:#59616c; --line:#cdd2d8;
+  --wood:#8a5a32; --stage:#262a31; --sheet-wood:#c39a6b; --sheet-hole:#f2f0ea;
+  --font:"Bricolage Grotesque", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#191c21; --panel:#22262d; --ink:#e9e6e0; --muted:#9aa1ab; --line:#363c45;
+    --wood:#c8915c; --stage:#101317; --sheet-wood:#a97c4f; --sheet-hole:#e9e5da;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#191c21; --panel:#22262d; --ink:#e9e6e0; --muted:#9aa1ab; --line:#363c45;
+  --wood:#c8915c; --stage:#101317; --sheet-wood:#a97c4f; --sheet-hole:#e9e5da;
+}
+*,*::before,*::after{box-sizing:inherit}
+[hidden]{display:none!important}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.5}
+.wrap{max-width:1240px;margin:0 auto;padding:28px 20px 48px}
+header{margin-bottom:20px;max-width:62ch}
+h1{font-size:clamp(28px,4.4vw,46px);font-weight:750;letter-spacing:-.02em;line-height:1.05;margin:0 0 10px}
+header p{margin:0;color:var(--muted)}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:20px;align-items:start}
+@media (max-width:880px){.layout{grid-template-columns:1fr}}
+.stage{position:relative;background:var(--stage);border-radius:18px;overflow:hidden;height:min(64vh,560px);min-height:340px;touch-action:none;cursor:grab}
+.stage:active{cursor:grabbing}
+#lamp{width:100%;height:100%;display:block}
+.stage-bar{position:absolute;left:14px;right:14px;bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;pointer-events:none}
+.stage-bar>*{pointer-events:auto}
+.hint{color:#b8bec7;font-size:13px}
+.stage-btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.btn{font:inherit;font-size:14px;font-weight:600;border-radius:999px;padding:8px 16px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.btn:hover{border-color:var(--wood)}
+.btn.primary{background:var(--wood);border-color:var(--wood);color:#fff}
+.btn.lamp{background:#ffffff1a;color:#f4efe6;border-color:#ffffff33}
+.btn:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--wood);outline-offset:2px}
+.sheet{margin-top:16px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.sheet h2,.controls h2{font-size:15px;font-weight:600;margin:0 0 8px}
+.sheet-scroll{overflow-x:auto}
+#flat{display:block;width:100%;height:auto;min-width:520px;border-radius:4px}
+.stats{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:10px;color:var(--muted);font-size:14px}
+.stats b{color:var(--ink);font-weight:600}
+.warn{margin-top:8px;color:#b4561e;font-size:14px}
+:root[data-theme="dark"] .warn{color:#f0a36c}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .warn{color:#f0a36c}}
+.controls{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 16px 18px;position:sticky;top:calc(12px + env(safe-area-inset-top,0px))}
+@media (max-width:880px){.controls{position:static}}
+fieldset{border:0;margin:0 0 14px;padding:0 0 12px;border-bottom:1px solid var(--line);min-width:0}
+fieldset:last-of-type{border-bottom:0}
+legend{font-weight:600;font-size:15px;padding:0;margin-bottom:6px}
+.row{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 8px;margin:7px 0}
+.row>*{min-width:0}
+.row label{font-size:14px}
+.row output{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.row input[type=range]{grid-column:1 / -1;width:100%;accent-color:var(--wood);margin:0}
+select{max-width:100%;font:inherit;font-size:14px;padding:5px 8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.style-help{font-size:13px;color:var(--muted);margin:2px 0 4px}
+.seed{display:flex;gap:8px;align-items:center}
+.seed input{width:90px;font:inherit;font-size:14px;padding:5px 8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:6px}
+.dpi{font-size:14px;color:var(--muted)}
+#code{width:100%;height:160px;margin-top:10px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:8px}
+.status{font-size:13px;color:var(--muted);min-height:1.2em;margin-top:6px}
+.notes{margin-top:16px;max-width:70ch;color:var(--muted);font-size:14px}
+.notes p{margin:.4em 0}
+.sheet-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+.sheet-head h2{margin:0}
+#zoomDlg{width:min(96vw,1700px);height:92vh;max-width:none;max-height:none;padding:0;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);overflow:hidden}
+#zoomDlg[open]{display:flex;flex-direction:column}
+#zoomDlg::backdrop{background:rgba(10,12,15,.7)}
+.zoom-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.zoom-bar .check{margin:0}
+.zoom-ctl{display:flex;align-items:center;gap:6px}
+.zoom-ctl .btn{padding:6px 12px}
+#zoomPct{min-width:4.5em;text-align:center;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.zoom-hint{font-size:13px;color:var(--muted);flex:1}
+.zoom-box{flex:1;overflow:auto;background:var(--bg);cursor:grab;touch-action:pan-x pan-y}
+.zoom-box.pan{cursor:grabbing;user-select:none}
+#zoomSvg{display:block;margin:16px auto}
+#zoomSvg.lines path{stroke:#ff0000;stroke-width:1px;vector-effect:non-scaling-stroke}
+.text{width:100%;font:inherit;font-size:14px;padding:5px 8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.num{font-size:13px;color:var(--muted)}
+.num input{width:80px;font:inherit;font-size:14px;padding:3px 6px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.btn:disabled{opacity:.45;cursor:default;border-color:var(--line)}
+.plist{list-style:none;margin:6px 0 8px;padding:0;max-height:220px;overflow-y:auto;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.plist:empty::before{content:"No plants yet.";display:block;padding:8px 10px;font-size:13px;color:var(--muted)}
+.plist li+li{border-top:1px solid var(--line)}
+.pitem{display:flex;justify-content:space-between;gap:8px;width:100%;font:inherit;font-size:14px;text-align:left;padding:6px 10px;border:0;background:none;color:var(--ink);cursor:pointer}
+.pitem small{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pitem[aria-pressed="true"]{background:var(--wood);color:#fff}
+.pitem[aria-pressed="true"] small{color:#fff}
+.pitem .warn-dot{color:#b4561e}
+.pitem[aria-pressed="true"] .warn-dot{color:#fff}
+.editor{margin:10px 0 4px;padding:10px 12px;border:1px solid var(--wood);border-radius:10px}
+.ed-title{font-weight:600;font-size:14px}
+.check{display:flex;gap:6px;align-items:center;font-size:14px;margin:8px 0 2px}
+.check input{accent-color:var(--wood)}
+#flat .pl{cursor:grab}
+#flat .pl .box{fill:transparent;stroke:transparent;stroke-width:1.5px;vector-effect:non-scaling-stroke}
+#flat .pl:hover .box{stroke:var(--wood);stroke-opacity:.6}
+#flat .pl.sel .box{stroke:var(--wood);stroke-opacity:1;stroke-dasharray:5 3}
+#flat .pl.drag{cursor:grabbing}
+#flat .skel{fill:none;stroke:var(--wood);stroke-width:1px;vector-effect:non-scaling-stroke;opacity:.9}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Branch & cell lampshade</h1>
+    <p>L-system trees and ferns with tapering branches, set into a field of Voronoi cells. Place each plant yourself, re-grow any one of them until you like it, check the shade lit up, then save the project and a cut file for your laser.</p>
+  </header>
+
+  <div class="layout">
+    <main>
+      <div class="stage" id="stage">
+        <canvas id="lamp" aria-label="Rotating preview of the lampshade"></canvas>
+        <div class="stage-bar">
+          <span class="hint">Drag to turn the shade</span>
+          <span class="stage-btns">
+            <button class="btn lamp" id="spinBtn" aria-pressed="true">Stop spinning</button>
+            <button class="btn lamp" id="lampBtn" aria-pressed="true">Turn lamp off</button>
+          </span>
+        </div>
+      </div>
+
+      <section class="sheet">
+        <div class="sheet-head">
+          <h2>Unrolled shade, as assembled</h2>
+          <button class="btn" id="zoomBtn">Open large view</button>
+        </div>
+        <div class="sheet-scroll"><svg id="flat" role="img" aria-label="Flat cutting layout"></svg></div>
+        <div class="stats" id="stats"></div>
+        <div class="warn" id="warn"></div>
+      </section>
+
+      <div class="notes">
+        <p>Branch thickness follows the pipe model: each branch is as thick as the twigs it carries, so the trunk tapers naturally. The saved SVG is in millimetres with red 0.1 mm hairlines for cutting. Cells stop in a straight edge at every joint strip, so no slivers are left where panels overlap (with no overlap, the pattern wraps seamlessly instead).</p>
+        <p>Run the veneer grain vertically. Cells smaller than about 4 mm² are left uncut automatically, because they burn rather than cut cleanly.</p>
+      </div>
+    </main>
+
+    <aside class="controls" aria-label="Pattern settings">
+      <fieldset>
+        <legend>Project</legend>
+        <div class="row" style="grid-template-columns:1fr">
+          <label for="projName">Name</label>
+          <input id="projName" class="text" type="text" value="lampshade" spellcheck="false">
+        </div>
+        <div class="actions">
+          <button class="btn" id="saveProj">Save project</button>
+          <button class="btn" id="openProj">Open project</button>
+          <input id="projFile" type="file" accept=".json,application/json" hidden>
+        </div>
+        <div class="actions">
+          <button class="btn" id="undoBtn" disabled>Undo</button>
+          <button class="btn" id="redoBtn" disabled>Redo</button>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Shade</legend>
+        <div id="g-shade"></div>
+        <div class="row" style="grid-template-columns:1fr">
+          <label for="style">Style</label>
+          <select id="style">
+            <option value="silhouette">Silhouette: solid wood plants among cells</option>
+            <option value="glowlace">Glowing plants in lace: cut plants, wood outline, cells</option>
+            <option value="glow">Glowing plants: only the plants are cut</option>
+          </select>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Plants</legend>
+        <p class="style-help">Drag a plant along the unrolled shade to move it. Select one to change it.</p>
+        <ul class="plist" id="plist" aria-label="Plants"></ul>
+        <div class="actions">
+          <button class="btn" id="addTree">Add tree</button>
+          <button class="btn" id="addFern">Add fern</button>
+          <button class="btn" id="addBush">Add bush</button>
+        </div>
+        <div class="editor" id="editor" hidden>
+          <div class="ed-title" id="edTitle"></div>
+          <div class="row" style="grid-template-columns:1fr" id="edTypeRow">
+            <label for="edType" id="edTypeLabel">Type</label>
+            <select id="edType"></select>
+          </div>
+          <div class="row">
+            <label for="edX">Position along the shade</label>
+            <span class="num"><input id="edX" type="number" step="1"> mm</span>
+          </div>
+          <div id="ed-tree"></div>
+          <div id="ed-fern"></div>
+          <div id="ed-bush"></div>
+          <label class="check" id="edBloomRow"><input type="checkbox" id="edBloom"> Flowers or berries</label>
+          <label class="check"><input type="checkbox" id="edFlip"> Mirror left to right</label>
+          <div class="actions">
+            <button class="btn primary" id="edReroll">New shape</button>
+            <button class="btn" id="edDup">Duplicate</button>
+            <button class="btn" id="edDel">Delete</button>
+          </div>
+        </div>
+        <div id="g-plants"></div>
+      </fieldset>
+      <fieldset>
+        <legend>Random layout</legend>
+        <p class="style-help">Replaces all plants with a random set, packed between the joints. Edit them afterwards.</p>
+        <div class="row" style="grid-template-columns:1fr">
+          <label for="shape">Tree shape</label>
+          <select id="shape">
+            <option value="mixed">Mixed: a different type for each tree</option>
+          </select>
+        </div>
+        <div class="row" style="grid-template-columns:1fr">
+          <label for="fernShape">Fern shape</label>
+          <select id="fernShape">
+            <option value="mixed">Mixed: a different type for each fern</option>
+          </select>
+        </div>
+        <div class="row" style="grid-template-columns:1fr">
+          <label for="bushShape">Bush shape</label>
+          <select id="bushShape">
+            <option value="mixed">Mixed: a different type for each bush</option>
+          </select>
+        </div>
+        <div id="g-random"></div>
+        <div class="actions"><button class="btn" id="fillBtn">Fill with random plants</button></div>
+      </fieldset>
+      <fieldset>
+        <legend>Cells</legend>
+        <div id="g-cells"></div>
+        <div class="row" style="grid-template-columns:1fr">
+          <label for="seed">Cell pattern seed</label>
+          <div class="seed"><input id="seed" type="number" min="1" step="1"><button class="btn" id="newSeed">New cells</button></div>
+        </div>
+      </fieldset>
+      <div class="actions">
+        <button class="btn primary" id="saveBtn">Save SVG</button>
+        <button class="btn primary" id="saveDxf">Save DXF</button>
+      </div>
+      <div class="actions">
+        <button class="btn" id="savePanelsDxf">Panels as DXF</button>
+        <button class="btn" id="savePanelsPng">Panels as PNG</button>
+        <label class="dpi">at <select id="pngDpi"><option>150</option><option selected>300</option><option>600</option></select> dpi</label>
+      </div>
+      <div class="actions">
+        <button class="btn" id="codeBtn" aria-expanded="false">Show SVG code</button>
+      </div>
+      <div class="status" id="status" role="status"></div>
+      <textarea id="code" hidden readonly aria-label="SVG code"></textarea>
+    </aside>
+  </div>
+</div>
+
+<dialog id="zoomDlg" aria-label="Large view of the shade">
+  <div class="zoom-bar">
+    <select id="zoomView" aria-label="View">
+      <option value="assembled">As assembled</option>
+      <option value="panels">Cut panels</option>
+    </select>
+    <label class="check"><input type="checkbox" id="zoomLines"> Cut lines</label>
+    <span class="zoom-ctl">
+      <button class="btn" id="zoomOut" aria-label="Zoom out">−</button>
+      <output id="zoomPct">100%</output>
+      <button class="btn" id="zoomIn" aria-label="Zoom in">+</button>
+      <button class="btn" id="zoomFit">Fit</button>
+      <button class="btn" id="zoomOne" title="1 mm on the shade = 1 mm on screen">Actual size</button>
+    </span>
+    <span class="zoom-hint">Drag or scroll to move · Ctrl + wheel or pinch to zoom</span>
+    <button class="btn primary" id="zoomClose">Close</button>
+  </div>
+  <div class="zoom-box" id="zoomBox"><svg id="zoomSvg" role="img" aria-label="Enlarged cutting layout"></svg></div>
+</dialog>
+
+<script>
+(function(){
+const $ = s => document.querySelector(s);
+const P = {diameter:401,thick:1.25,height:250,border:15,panels:1,seam:10,style:'silhouette',shape:'mixed',trees:3,iter:5,angle:28,trunk:12,twig:2.5,ferns:3,fernShape:'mixed',fernH:90,fronds:4,fernDetail:2,fernStem:3.5,bushes:2,bushShape:'mixed',bushH:70,bushStem:2.5,near:14,bg:24,web:3,round:1.2,seed:2026,plants:null};
+
+// [group, key, label, min, max, step, unit, holder]. The holder is the object the value lives in:
+// P for shade-wide settings, sel() for the selected plant. "random" sliders only feed the random layout.
+const sel=()=>P.plants&&P.plants[selected]||null;
+let selected=-1;
+const SLIDERS = [
+  ['g-shade','diameter','Ring diameter (inside of shade)',100,600,0.5,'mm'],
+  ['g-shade','thick','Material thickness (veneer + diffuser)',0,3,0.05,'mm'],
+  ['g-shade','height','Height',100,450,5,'mm'],
+  ['g-shade','border','Solid band top and bottom',5,40,1,'mm'],
+  ['g-shade','panels','Panels to cut',1,4,1,''],
+  ['g-shade','seam','Joint overlap width',0,40,0.5,'mm'],
+  ['ed-tree','h','Height',30,450,5,'mm',sel],
+  ['ed-tree','width','Width',30,150,5,'%',sel],
+  ['ed-tree','iter','Growth steps',3,7,1,'',sel],
+  ['ed-tree','angle','Branch angle',12,40,1,'°',sel],
+  ['ed-tree','trunk','Trunk width',5,30,0.5,'mm',sel],
+  ['ed-fern','h','Height',30,300,5,'mm',sel],
+  ['ed-fern','width','Width',30,150,5,'%',sel],
+  ['ed-fern','angle','Frond spread',0,110,0.5,'°',sel],
+  ['ed-fern','fronds','Fronds',1,9,1,'',sel],
+  ['ed-fern','detail','Leaf divisions',1,2,1,'',sel],
+  ['ed-fern','stem','Frond stem width',1.5,8,0.1,'mm',sel],
+  ['ed-bush','h','Height',20,250,5,'mm',sel],
+  ['ed-bush','width','Width',30,150,5,'%',sel],
+  ['ed-bush','angle','Spread',0,110,0.5,'°',sel],
+  ['ed-bush','stems','Stems',1,16,1,'',sel],
+  ['ed-bush','stem','Stem width',1.5,6,0.1,'mm',sel],
+  ['g-plants','twig','Twig width, all plants',1.5,6,0.1,'mm'],
+  ['g-random','trees','Number of trees',0,7,1,'',null,'random'],
+  ['g-random','ferns','Number of ferns',0,8,1,'',null,'random'],
+  ['g-random','bushes','Number of bushes',0,8,1,'',null,'random'],
+  ['g-cells','bg','Background cell size',10,60,1,'mm'],
+  ['g-cells','near','Cell size next to plants',6,60,1,'mm'],
+  ['g-cells','web','Wood between cells',1.2,6,0.1,'mm'],
+  ['g-cells','round','Corner rounding',0,4,0.1,'mm'],
+];
+const syncers=[];
+for(const [g,key,label,min,max,step,unit,holder,kind] of SLIDERS){
+  const get=holder||(()=>P), id=g+'-'+key;
+  const row=document.createElement('div'); row.className='row';
+  row.innerHTML=`<label for="s-${id}">${label}</label><output id="o-${id}"></output><input type="range" id="s-${id}" min="${min}" max="${max}" step="${step}">`;
+  $('#'+g).appendChild(row);
+  const inp=row.querySelector('input'), out=row.querySelector('output');
+  const show=v=>{out.textContent=(+(+v).toFixed(2))+(unit?' '+unit:'');};
+  syncers.push(()=>{const o=get(); if(!o||!(key in o)) return; inp.value=o[key]; show(o[key]);});
+  inp.addEventListener('input',()=>{
+    const o=get(); if(!o) return;
+    if(kind!=='random') checkpoint();
+    const v=+inp.value;
+    // positions are stored in mm, so they follow the circumference when the diameter or thickness changes
+    if((key==='diameter'||key==='thick')&&P.plants){const f=circ({...P,[key]:v})/circ(); for(const pl of P.plants) pl.x=Math.round(pl.x*f*10)/10;}
+    o[key]=v; show(v);
+    if(kind!=='random') changed();
+  });
+}
+$('#style').addEventListener('change',e=>{checkpoint(true); P.style=e.target.value; changed();});
+$('#shape').addEventListener('change',e=>{P.shape=e.target.value;});
+$('#fernShape').addEventListener('change',e=>{P.fernShape=e.target.value;});
+$('#bushShape').addEventListener('change',e=>{P.bushShape=e.target.value;});
+$('#seed').addEventListener('change',e=>{checkpoint(true); P.seed=Math.max(1,parseInt(e.target.value)||1); changed();});
+$('#newSeed').addEventListener('click',()=>{checkpoint(true); P.seed=1+Math.floor(Math.random()*99999); $('#seed').value=P.seed; changed();});
+function syncUI(){
+  for(const f of syncers) f();
+  $('#style').value=P.style; $('#shape').value=P.shape; $('#fernShape').value=P.fernShape; $('#bushShape').value=P.bushShape; $('#seed').value=P.seed;
+  renderList(); renderEditor();
+}
+
+function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}}
+
+/* ---------- geometry helpers ---------- */
+function clipHalf(poly,nx,ny,c){ // keep nx*x+ny*y >= c
+  const out=[]; const n=poly.length; if(!n) return out;
+  for(let i=0;i<n;i++){
+    const A=poly[(i+n-1)%n], B=poly[i];
+    const fa=nx*A[0]+ny*A[1]-c, fb=nx*B[0]+ny*B[1]-c;
+    if(fb>=0){ if(fa<0){const t=fa/(fa-fb); out.push([A[0]+(B[0]-A[0])*t, A[1]+(B[1]-A[1])*t]);} out.push(B); }
+    else if(fa>=0){const t=fa/(fa-fb); out.push([A[0]+(B[0]-A[0])*t, A[1]+(B[1]-A[1])*t]);}
+  }
+  return out;
+}
+function area(p){let s=0;for(let i=0,n=p.length;i<n;i++){const a=p[i],b=p[(i+1)%n];s+=a[0]*b[1]-b[0]*a[1];}return Math.abs(s)/2;}
+function inset(poly,d){
+  let cx=0,cy=0; for(const p of poly){cx+=p[0];cy+=p[1];} cx/=poly.length; cy/=poly.length;
+  let out=poly.slice();
+  for(let i=0;i<poly.length && out.length>2;i++){
+    const a=poly[i], b=poly[(i+1)%poly.length];
+    let nx=-(b[1]-a[1]), ny=b[0]-a[0]; const L=Math.hypot(nx,ny); if(L<1e-9) continue;
+    nx/=L; ny/=L; if(nx*(cx-a[0])+ny*(cy-a[1])<0){nx=-nx;ny=-ny;}
+    out=clipHalf(out,nx,ny,nx*a[0]+ny*a[1]+d);
+  }
+  return out;
+}
+function roundPoly(poly,r){
+  if(r<=0.01) return poly;
+  const out=[], n=poly.length;
+  for(let i=0;i<n;i++){
+    const p=poly[(i+n-1)%n], v=poly[i], q=poly[(i+1)%n];
+    const l1=Math.hypot(p[0]-v[0],p[1]-v[1]), l2=Math.hypot(q[0]-v[0],q[1]-v[1]);
+    const t=Math.min(r,l1*0.45,l2*0.45);
+    if(t<0.05){out.push(v);continue;}
+    const a=[v[0]+(p[0]-v[0])/l1*t, v[1]+(p[1]-v[1])/l1*t], b=[v[0]+(q[0]-v[0])/l2*t, v[1]+(q[1]-v[1])/l2*t];
+    const steps=5;
+    for(let k=0;k<=steps;k++){const u=k/steps, w=1-u;
+      out.push([w*w*a[0]+2*w*u*v[0]+u*u*b[0], w*w*a[1]+2*w*u*v[1]+u*u*b[1]]);}
+  }
+  return out;
+}
+const pathOf=(poly,dx=0,dy=0)=>'M'+poly.map(p=>(p[0]+dx).toFixed(2)+' '+(p[1]+dy).toFixed(2)).join('L')+'Z';
+
+/* ---------- pattern generation ---------- */
+const CS=100; // clipper units per mm (0.01 mm precision)
+const toC=poly=>poly.map(p=>({X:Math.round(p[0]*CS),Y:Math.round(p[1]*CS)}));
+const fromC=path=>path.map(p=>[p.X/CS,p.Y/CS]);
+function boolOp(subj,clp,type){
+  const c=new ClipperLib.Clipper();
+  c.AddPaths(subj,ClipperLib.PolyType.ptSubject,true);
+  if(clp&&clp.length) c.AddPaths(clp,ClipperLib.PolyType.ptClip,true);
+  const sol=[]; c.Execute(type,sol,ClipperLib.PolyFillType.pftNonZero,ClipperLib.PolyFillType.pftNonZero); return sol;
+}
+function offsetC(paths,d,open){
+  const co=new ClipperLib.ClipperOffset(2,0.06*CS);
+  co.AddPaths(paths,ClipperLib.JoinType.jtRound,open?ClipperLib.EndType.etOpenRound:ClipperLib.EndType.etClosedPolygon);
+  const sol=[]; co.Execute(sol,d*CS); return sol;
+}
+const rectC=(x0,y0,x1,y1)=>[toC([[x0,y0],[x1,y0],[x1,y1],[x0,y1]])];
+
+// Tree types. Each is an L-system plus how the turtle bends while drawing:
+// angle: multiplier on the branch-angle slider, trop: pull toward vertical,
+// weep: pull toward the ground for side branches, F: how F rewrites,
+// kink: random bend at every step, for crooked branches.
+const TREE_TYPES={
+  upright:  {rules:{X:[['F[+X][-X]FX',1]]}},
+  leaning:  {rules:{X:[['F-[[X]+X]+F[+FX]-X',1]]}, angle:0.85},
+  bushy:    {rules:{X:[['F[+X]F[-X]+X',1],['F[-X]F[+X]-X',1]]}},
+  spreading:{rules:{X:[['F[+X][-X]FX',1],['F[++X][-X]FX',0.5],['F[+X][--X]FX',0.5]]}, angle:1.55, trop:0.005},
+  weeping:  {axiom:'FFFFFA', rules:{A:[['F[+B][-B]A',1]], B:[['F[-C]B',1],['F[+C]B',1],['FB',1.3]], C:[['FC',1]]}, F:'F', iterMul:2.2, angle:1.9, bend:[0.02,0.09,0.4]},
+  conifer:  {axiom:'FFFA', rules:{A:[['FF[+B][-B]A',1]], B:[['F[+C][-C]B',1]], C:[['F',1]]}, F:'F', iterMul:3, angle:2.6, droop:0.035, twigAngle:0.45},
+  // oak: short trunk splitting low into a few heavy, wide-spreading limbs, crooked twigs, broad crown
+  oak:      {axiom:'FFFA', rules:{A:[['F[++B][--B]B',1],['F[++B]F[--B][B]',1]], B:[['FF[+C][-C]B',1],['F[-C]F[+C]B',1],['FB',0.5]], C:[['F[+C]FC',1],['F[-C]FC',1],['FFC',0.6],['F[+C][-C]',0.4]]}, F:'F', iterMul:1.5, angle:1.25, trop:0.035, kink:0.45},
+};
+const TREE_NAMES=['upright','leaning','bushy','spreading','weeping','conifer','oak'];
+
+function growTree(rng,iter,shape,angle){
+  const T=TREE_TYPES[shape]||TREE_TYPES.upright;
+  const pickers={};
+  for(const k in T.rules){const rs=T.rules[k], tot=rs.reduce((a,r)=>a+r[1],0);
+    pickers[k]=()=>{let r=rng()*tot; for(const [s,w] of rs){if((r-=w)<=0) return s;} return rs[0][0];};}
+  const fRule=T.F||'FF', n=Math.round(iter*(T.iterMul||1));
+  let s=T.axiom||'X';
+  for(let k=0;k<n;k++){let o=''; for(const ch of s){ o+= pickers[ch]?pickers[ch](): ch==='F'?fRule:ch; } s=o; if(s.length>600000) break;}
+  const ang=angle*Math.PI/180*(T.angle||1), mirror=rng()<0.5?1:-1, UP=-Math.PI/2, DOWN=Math.PI/2;
+  const seg=[], stack=[]; let x=0,y=0,a=UP,cur=-1;
+  for(const ch of s){
+    if(ch==='F'){
+      const depth=stack.length, turn=(t,k)=>{a+=Math.atan2(Math.sin(t-a),Math.cos(t-a))*k;};
+      // ground is y = 0: drooping branches that reach it run along it instead of going below the base
+      const nx=x+Math.cos(a), ny=depth>=1?Math.min(0,y+Math.sin(a)):y+Math.sin(a);
+      seg.push({x0:x,y0:y,x1:nx,y1:ny,parent:cur}); cur=seg.length-1; x=nx;y=ny;
+      if(T.bend){ if(depth===0) turn(UP,T.bend[0]); else turn(DOWN,T.bend[Math.min(depth,T.bend.length-1)]); }
+      else if(T.droop&&depth>=1) turn(DOWN,T.droop);
+      else turn(UP,T.trop??0.02);
+      if(T.kink) a+=(rng()-0.5)*T.kink;
+      if(depth>=1&&y>-1.5&&Math.sin(a)>0) turn(Math.cos(a)>=0?0:Math.PI,0.5);
+    }
+    else if(ch==='+'||ch==='-'){
+      // conifer twigs (third level) branch at a narrower angle than the main limbs
+      const k=(T.twigAngle&&stack.length>=2)?T.twigAngle:1;
+      a+=(ch==='+'?1:-1)*mirror*ang*k*(0.8+0.4*rng());
+    }
+    else if(ch==='[') stack.push([x,y,a,cur]);
+    else if(ch===']') [x,y,a,cur]=stack.pop();
+  }
+  // pipe model: branch thickness follows how much tree it carries
+  const desc=new Float64Array(seg.length).fill(1);
+  for(let i=seg.length-1;i>=0;i--){const p=seg[i].parent; if(p>=0) desc[p]+=desc[i];}
+  return {seg,desc,type:shape};
+}
+
+// Fern types. spread: default frond angle, outermost frond from vertical (degrees; each plant can
+// override it with its own angle), curl: how much fronds arch outward,
+// outline: leaflet length along a frond (u = 0 at the first leaflet, 1 at the tip), bare: leafless
+// stalk at the frond base, lenMul: open frond length relative to the height,
+// hMul: usual height relative to the fern-height default.
+// pinLen, pinAng, pinCurl: leaflet length (times the frond), angle off the midrib and bend;
+// opposite: leaflets in pairs, every: leaflets only on every n-th node. strap: whole undivided leaves; croziers: some fronds still rolled up;
+// crown: fronds on a trunk; fans: wiry stems with fan-shaped leaflets; tall: packs like a tree.
+const LANCE=u=>Math.pow(Math.sin(Math.PI*Math.pow(u,0.6)),0.8);
+const FERN_TYPES={
+  lady:       {spread:31.5,curl:1.5,outline:LANCE},
+  ostrich:    {spread:17,curl:0.6,outline:u=>Math.pow(Math.sin(Math.PI*Math.pow(u,1.9)),0.8),bare:0.08,lenVar:0.06,hMul:1.1},
+  hartstongue:{spread:46,curl:1.1,strap:true},
+  fiddlehead: {spread:43,curl:0.9,outline:LANCE,croziers:true,lenMul:0.75},
+  treefern:   {spread:97.5,outline:LANCE,crown:true,hMul:1.9,tall:true},
+  maidenhair: {spread:34.5,curl:2.2,fans:true},
+  bracken:    {spread:7,curl:0.2,outline:u=>Math.pow(1-u,0.9),bare:0.4,pinLen:0.45,pinAng:1.25,pinCurl:0.35,opposite:true,every:2,maxFronds:2,hMul:1.6,tall:true},
+};
+// types with fine leaflets running across the grain
+const FINE_FERNS=['maidenhair','bracken'];
+const FERN_NAMES=Object.keys(FERN_TYPES);
+const FERN_LABELS={lady:'Lady fern',ostrich:'Ostrich fern',hartstongue:'Hart’s tongue',fiddlehead:'Fiddleheads',treefern:'Tree fern',maidenhair:'Maidenhair',bracken:'Bracken'};
+
+function growFern(rng,f){
+  // parametric L-system for a fern clump: frond -> pinnae -> pinnules
+  const T=FERN_TYPES[f.type]||FERN_TYPES.lady, seg=[], fan=(f.angle??T.spread)*Math.PI/180;
+  // wk: an explicit width (times the stem width) for parts the pipe model would make too thin
+  // ground is y = 0: fronds curling down run along it instead of going below the base
+  const put=(x,y,nx,ny,parent,wk)=>{const s={x0:x,y0:Math.min(0,y),x1:nx,y1:Math.min(0,ny),parent}; if(wk) s.wk=Math.max(wk,0.01); seg.push(s); return seg.length-1;};
+  function axis(x,y,a,len,order,parent,curlTotal,bare,o){
+    o=o||{};
+    const spacing=order>=2?Math.max(4.5,P.twig*2.2):Math.max(3,P.twig*1.6);
+    const n=order===0?1:Math.max(4,Math.min(40,Math.round(len/spacing)));
+    const step=len/n, curl=curlTotal/n;
+    for(let i=0;i<n;i++){
+      const nx=x+Math.cos(a)*step, ny=y+Math.sin(a)*step;
+      parent=put(x,y,nx,ny,parent); x=nx; y=ny; a+=curl;
+      if(order===0) continue;
+      const t=(i+1)/n; if(t<=bare||i===n-1||(o.every&&i%o.every)) continue;
+      const u=(t-bare)/(1-bare), shape=(o.outline||LANCE)(u);
+      for(const side of o.opposite?[-1,1]:[i%2?1:-1]){
+        const L=len*(order>=2?0.24:(o.pinLen||0.32))*Math.max(0.12,shape)*(0.9+0.2*rng());
+        if(L<P.twig*1.8) continue;
+        axis(x,y,a+side*((o.pinAng||1.1)+0.12*rng()),L,order-1,parent,side*(o.pinCurl??-0.3),0.1);
+      }
+    }
+  }
+  // undivided leaf: narrow stalk, quick heart-shaped widening, long parallel blade, pointed tip
+  function strap(x,y,a,len,curlTotal,wavy){
+    const n=Math.max(12,Math.round(len/3)), step=len/n, curl=curlTotal/n; let parent=-1;
+    for(let i=0;i<n;i++){
+      const u=(i+0.5)/n, nx=x+Math.cos(a)*step, ny=y+Math.sin(a)*step;
+      let wk=0.8;
+      if(u>0.18){const v=(u-0.18)/0.82; wk=3.4*Math.pow(Math.min(1,v/0.12),0.5)*(v<0.62?1:Math.pow((1-v)/0.38,0.8)); if(wavy) wk*=1+0.12*Math.sin(v*Math.PI*5);}
+      parent=put(x,y,nx,ny,parent,wk); x=nx; y=ny; a+=curl;
+    }
+  }
+  // fiddlehead: a stalk that rolls into a tightening spiral (constant turn, shrinking steps)
+  function crozier(x,y,a,len,side){
+    const n=Math.max(6,Math.round(len*0.55/3)), st=len*0.55/n; let parent=-1;
+    for(let i=0;i<n;i++){const nx=x+Math.cos(a)*st, ny=y+Math.sin(a)*st; parent=put(x,y,nx,ny,parent,1-0.4*i/n); x=nx; y=ny; a+=side*0.25/n;}
+    const dt=0.3, nk=Math.ceil(2.1*Math.PI/dt); let s=len*0.2*dt;
+    for(let k=0;k<nk;k++){const nx=x+Math.cos(a)*s, ny=y+Math.sin(a)*s; parent=put(x,y,nx,ny,parent,0.6*(1-0.5*k/nk)); x=nx; y=ny; a+=side*dt; s*=0.93;}
+  }
+  // maidenhair leaflet: a short stalk opening into a fan of three strokes
+  function fanLeaf(x,y,a,size,parent){
+    const sx=x+Math.cos(a)*size*0.25, sy=y+Math.sin(a)*size*0.25;
+    parent=put(x,y,sx,sy,parent,0.5);
+    for(const d of [-0.65,0,0.65]){
+      const b=a+d, mx=sx+Math.cos(b)*size*0.35, my=sy+Math.sin(b)*size*0.35;
+      const q=put(sx,sy,mx,my,parent,0.6);
+      put(mx,my,mx+Math.cos(b)*size*0.4,my+Math.sin(b)*size*0.4,q,0.85);
+    }
+  }
+  // maidenhair frond: a wiry arching stem with alternate leaflets, on side stalks when detail is 2
+  function wiry(x,y,a,len,curlTotal,detail){
+    const n=Math.max(6,Math.round(len/9)), step=len/n, size=Math.max(P.twig*3,len*0.11);
+    // the stalk rises steeply and turns out to the frond's direction, then the blade arches over;
+    // arching tips stay clear of the ground, with room for the leaflets hanging below them
+    const clear=Math.max(len*0.25,size*1.8), ns=Math.max(2,Math.round(n*0.35)), a0=a, bend=curlTotal/(n-ns);
+    a=-Math.PI/2+(a0+Math.PI/2)*0.4;
+    const turnOut=(a0-a)/ns;
+    let parent=-1;
+    for(let i=0;i<n;i++){
+      const nx=x+Math.cos(a)*step, ny=y+Math.sin(a)*step;
+      parent=put(x,y,nx,ny,parent,0.6); x=nx; y=ny;
+      if(i<ns) a+=turnOut;
+      else if(y>-clear&&Math.sin(a)>0){const lvl=Math.cos(a)>=0?-0.15:Math.PI+0.15; a+=Math.atan2(Math.sin(lvl-a),Math.cos(lvl-a))*0.6;}
+      else a+=bend;
+      const t=(i+1)/n; if(t<0.3) continue;
+      const side=i%2?1:-1, sz=size*(0.55+0.45*LANCE((t-0.3)/0.7))*(0.9+0.2*rng());
+      if(detail<2||t>0.85){fanLeaf(x,y,a+side*0.9,sz,parent); continue;}
+      // a side stalk with a leaflet partway along and one at its end
+      let px=x,py=y,pa=a+side*1.0,pp=parent;
+      for(let k=0;k<2;k++){
+        const qx=px+Math.cos(pa)*sz*1.3, qy=py+Math.sin(pa)*sz*1.3; pp=put(px,py,qx,qy,pp,0.5);
+        px=qx; py=qy; pa+=side*0.3;
+        fanLeaf(px,py,k?pa:pa-side*0.9,sz*0.8,pp);
+      }
+    }
+  }
+  if(T.crown){
+    // tree fern: a slender trunk, then a crown of arching fronds that droop at the sides
+    const th=f.h*0.55, n=Math.max(8,Math.round(th/4)), st=th/n, lean=(rng()-0.5)*0.25/n;
+    let x=0,y=0,a=-Math.PI/2,p=-1;
+    for(let i=0;i<n;i++){const nx=x+Math.cos(a)*st, ny=y+Math.sin(a)*st; p=put(x,y,nx,ny,p,2.6-0.6*i/n); x=nx; y=ny; a+=lean;}
+    const k=f.fronds+2;
+    for(let j=0;j<k;j++){
+      const spread=(j/(k-1))*2-1, fa=-Math.PI/2+spread*fan+(rng()-0.5)*0.15;
+      const len=f.h*0.5*(1-0.25*Math.abs(spread))*(0.85+0.3*rng());
+      axis(x,y,fa,len,f.detail,-1,spread*1.6*(0.8+0.4*rng()),0.15,T);
+    }
+  } else {
+    const coils=T.croziers?(f.fronds<=1?1:Math.max(1,Math.round(f.fronds/2))):0, k=Math.min(T.maxFronds||9,f.fronds)-coils;
+    const lv=T.lenVar??0.15;
+    for(let j=0;j<k;j++){
+      const spread=k===1?0:(j/(k-1))*2-1;
+      const a=-Math.PI/2+spread*fan+(rng()-0.5)*0.2;
+      const len=f.h*(T.lenMul||1)*(1-0.2*Math.abs(spread))*(1-lv+2*lv*rng());
+      const curl=spread*T.curl*(0.8+0.4*rng())+(rng()-0.5)*0.3;
+      if(T.strap) strap(0,0,a,len,curl,f.detail>=2);
+      else if(T.fans) wiry(0,0,a,len,curl,f.detail);
+      else axis(0,0,a,len,f.detail,-1,curl,T.bare??0.2,T);
+    }
+    for(let j=0;j<coils;j++){
+      const side=j%2?1:-1, a=-Math.PI/2+side*(0.12+0.2*rng());
+      crozier(0,0,a,f.h*(0.8+0.2*rng()),side);
+    }
+  }
+  const desc=new Float64Array(seg.length).fill(1);
+  for(let i=seg.length-1;i>=0;i--){const p=seg[i].parent; if(p>=0) desc[p]+=desc[i];}
+  return {seg,desc};
+}
+
+// Bush types. spread: default stem angle, outermost stem from vertical (degrees), stems: usual
+// number of stems, hMul: usual height relative to the bush-height default.
+const BUSH_TYPES={
+  shrub:   {spread:55,stems:5,hMul:1},
+  lavender:{spread:28,stems:9,hMul:0.9},
+  grass:   {spread:40,stems:9,hMul:1.1},
+  berry:   {spread:35,stems:4,hMul:1.1},
+  rose:    {spread:40,stems:4,hMul:1.2},
+};
+const BUSH_NAMES=Object.keys(BUSH_TYPES);
+const BUSH_LABELS={shrub:'Round shrub',lavender:'Lavender',grass:'Grass tuft',berry:'Berry bush',rose:'Wild rose'};
+
+function growBush(rng,b){
+  // stems follow the pipe model; leaves, buds, berries and petals carry explicit widths
+  const seg=[], k=b.stems, h=b.h, fan=b.angle*Math.PI/180, bloom=b.detail>=2, UP=-Math.PI/2;
+  const mm=w=>w/b.stem; // absolute width in mm -> times the stem width
+  // ground is y = 0: nothing goes below the base
+  const put=(x,y,nx,ny,parent,wk)=>{const s={x0:x,y0:Math.min(0,y),x1:nx,y1:Math.min(0,ny),parent}; if(wk) s.wk=Math.max(wk,0.01); seg.push(s); return seg.length-1;};
+  const toUp=(a,k)=>a+Math.atan2(Math.sin(UP-a),Math.cos(UP-a))*k;
+  const spr=j=>k===1?0:(j/(k-1))*2-1, stemA=j=>UP+spr(j)*fan+(rng()-0.5)*0.15;
+  // pointed oval leaf (or petal): three strokes, widest in the middle
+  function leaf(x,y,a,len,wide,parent){
+    const st=len/3;
+    for(const w of [0.5,1,0.55]){const nx=x+Math.cos(a)*st, ny=y+Math.sin(a)*st; parent=put(x,y,nx,ny,parent,mm(wide*w)); x=nx; y=ny;}
+  }
+  const dot=(x,y,r,parent)=>put(x,y,x+0.01,y,parent,mm(2*r));
+  const flower=(x,y,r,parent)=>{for(let i=0;i<5;i++) leaf(x,y,UP+i*2*Math.PI/5,r,Math.max(P.twig*1.3,r*0.75),parent);};
+  // a stem that rises, turns out to its own direction, then arches over without touching the ground.
+  // at(x,y,a,t,parent) runs after every step; wk(t) gives an explicit width, or none for the pipe model.
+  function cane({a0,len,curl,n,rise,wk,at}){
+    let x=0,y=0,a=UP+(a0-UP)*(rise?0.5:1),parent=-1;
+    const ns=rise?Math.max(1,Math.round(n*rise)):0, out=ns?(a0-a)/ns:0, bend=curl/Math.max(1,n-ns), st=len/n, clear=len*0.12;
+    for(let i=0;i<n;i++){
+      const nx=x+Math.cos(a)*st, ny=y+Math.sin(a)*st; parent=put(x,y,nx,ny,parent,wk&&wk(i/n)); x=nx; y=ny;
+      if(i<ns) a+=out;
+      else if(y>-clear&&Math.sin(a)>0){const lv=Math.cos(a)>=0?-0.1:Math.PI+0.1; a+=Math.atan2(Math.sin(lv-a),Math.cos(lv-a))*0.6;}
+      else a+=bend+(rng()-0.5)*0.08;
+      if(at) at(x,y,a,(i+1)/n,parent);
+    }
+    return {x,y,a,parent};
+  }
+  if(b.type==='lavender'){
+    // thin straight stems from a tight base; narrow leaves low down, and with blooms a spike of buds on top
+    for(let j=0;j<k;j++){
+      const len=h*(1-0.25*Math.abs(spr(j)))*(0.85+0.3*rng()), n=Math.max(8,Math.round(len/3)); let bud=0;
+      cane({a0:stemA(j),len,curl:0,n,rise:0,wk:()=>mm(P.twig),at:(x,y,a,t,p)=>{
+        if(j%2===0&&t>0.18&&t<0.42&&Math.round(t*n)%4===0){const L=Math.max(P.twig*2.5,h*0.09); for(const s of [-1,1]) leaf(x,y,a+s*0.5,L,P.twig*1.1,p);}
+        if(bloom&&t>0.62){const r=Math.max(P.twig*0.6,h*0.022*(1-0.5*(t-0.62)/0.38)), s=(bud++%2)?1:-1; dot(x+Math.cos(a+s*1.2)*r*0.6,y+Math.sin(a+s*1.2)*r*0.6,r,p);}
+      }});
+    }
+  } else if(b.type==='grass'){
+    // tapered blades arching outward; with blooms, a few taller stalks carry drooping seed plumes
+    const wb=Math.max(P.twig*1.4,h*0.035);
+    for(let j=0;j<k;j++){
+      const s=spr(j), len=h*(1-0.3*Math.abs(s))*(0.8+0.4*rng());
+      cane({a0:stemA(j),len,curl:s*1.6*(0.7+0.6*rng()),n:Math.max(10,Math.round(len/3)),rise:0,wk:t=>mm(wb*(1-0.75*t))});
+    }
+    if(bloom) for(let j=0,m=Math.max(1,Math.round(k/4));j<m;j++){
+      const len=h*(1.05+0.2*rng()), n=Math.max(10,Math.round(len/3));
+      cane({a0:UP+(m===1?0:(j/(m-1))*2-1)*fan*0.5,len,curl:(rng()-0.5)*0.5,n,rise:0,wk:()=>mm(P.twig),at:(x,y,a,t,p)=>{
+        if(t<0.72) return;
+        for(const s of [-1,1]){const L=Math.max(P.twig*2,h*0.07)*(1.2-t*0.5), da=a+s*2.4, q=put(x,y,x+Math.cos(da)*L,y+Math.sin(da)*L,p,mm(P.twig)); void q;}
+      }});
+    }
+  } else if(b.type==='berry'){
+    // open, twiggy bush: zigzag stems that fork a few times, a leaf at every fork, a pair at every tip,
+    // and with blooms a cluster of round berries hanging from each tip
+    const L=Math.max(P.twig*2.6,h*0.09), r=Math.max(P.twig*1.15,h*0.03);
+    const twig=(x,y,a,len,depth,parent)=>{
+      const n=Math.max(2,Math.round(len/5)), st=len/n;
+      for(let i=0;i<n;i++){const nx=x+Math.cos(a)*st, ny=y+Math.sin(a)*st; parent=put(x,y,nx,ny,parent); x=nx; y=ny; a=toUp(a+(rng()-0.5)*0.5,0.05);}
+      if(depth===0){
+        for(const s of [-1,1]) leaf(x,y,a+s*0.6,L,Math.max(P.twig*1.4,L*0.5),parent);
+        if(bloom&&rng()<0.45) for(let q=0;q<3;q++){const ba=Math.PI/2+(q-1)*0.55, bx=x+Math.cos(ba)*r*3, by=y+Math.sin(ba)*r*3; dot(bx,by,r,put(x,y,bx,by,parent,mm(P.twig*0.5)));}
+        return;
+      }
+      const side=rng()<0.5?1:-1;
+      leaf(x,y,a+side*1.1,L*0.9,Math.max(P.twig*1.4,L*0.45),parent);
+      for(const s of [-1,1]) twig(x,y,a+s*(0.4+0.25*rng()),len*(0.6+0.15*rng()),depth-1,parent);
+    };
+    for(let j=0;j<k;j++) twig(0,0,stemA(j),h*0.42*(1-0.2*Math.abs(spr(j))),3,-1);
+  } else if(b.type==='rose'){
+    // arching canes with three-leaflet leaves; with blooms, five-petal flowers open at the cane tips
+    for(let j=0;j<k;j++){
+      const s=spr(j); let node=0;
+      const end=cane({a0:stemA(j),len:h*(1.05-0.2*Math.abs(s))*(0.85+0.3*rng()),curl:s*1.8+(rng()-0.5)*0.4,n:Math.max(10,Math.round(h/6)),rise:0.35,at:(x,y,a,t,p)=>{
+        if(t<0.25||t>0.9||(node++%2)) return;
+        const side=(node%4)>1?1:-1, L=h*0.07+P.twig, sa=a+side*0.8;
+        const sx=x+Math.cos(sa)*L*0.6, sy=y+Math.sin(sa)*L*0.6, q=put(x,y,sx,sy,p,mm(P.twig*0.6));
+        for(const d of [-0.7,0,0.7]) leaf(sx,sy,sa+d,L,Math.max(P.twig*1.2,L*0.45),q);
+      }});
+      if(bloom) flower(end.x,end.y,Math.max(P.twig*2.2,h*0.07),end.parent);
+    }
+  } else {
+    // round shrub: forking twigs; every tip carries a small cluster of leaves, so the outline fills into a dome
+    const fork=(x,y,a,len,depth,parent)=>{
+      const n=Math.max(2,Math.round(len/4)), st=len/n;
+      for(let i=0;i<n;i++){const nx=x+Math.cos(a)*st, ny=y+Math.sin(a)*st; parent=put(x,y,nx,ny,parent); x=nx; y=ny; a=toUp(a+(rng()-0.5)*0.2,0.03);}
+      if(depth===0){
+        const L=Math.max(P.twig*2.2,h*0.07);
+        for(const d of [-0.7,0,0.7]) leaf(x,y,a+d+(rng()-0.5)*0.3,L,Math.max(P.twig*1.1,L*0.45),parent);
+        if(bloom&&rng()<0.35) dot(x+Math.cos(a)*L*1.1,y+Math.sin(a)*L*1.1,Math.max(P.twig*0.75,L*0.28),parent);
+        return;
+      }
+      const m=rng()<0.3?3:2;
+      for(let c=0;c<m;c++) fork(x,y,a+(m===2?(c?1:-1)*(0.35+0.2*rng()):(c-1)*0.5),len*(0.62+0.12*rng()),depth-1,parent);
+    };
+    for(let j=0;j<k;j++) fork(0,0,stemA(j),h*0.32*(1-0.25*Math.abs(spr(j))),4,-1);
+  }
+  const desc=new Float64Array(seg.length).fill(1);
+  for(let i=seg.length-1;i>=0;i--){const p=seg[i].parent; if(p>=0) desc[p]+=desc[i];}
+  return {seg,desc};
+}
+
+/* ---------- plants ----------
+   Every plant is its own record: kind, position x (mm along the circumference, at its base),
+   height h (mm), its own random seed, and its growth settings. Growing a plant depends only on
+   its own record, so editing or re-rolling one plant never changes the others. */
+// Cut length of the shade: it wraps around the outside of the ring (diameter = the ring's outer
+// diameter = the shade's inside), and a bent sheet keeps its length at mid-thickness.
+function circ(p=P){return Math.PI*(p.diameter+(p.thick||0));}
+function frame(){
+  const H=P.height, y0=P.border, y1=H-P.border;
+  return {W:circ(),H,y0,y1,innerH:y1-y0,treeBase:y1+P.border*0.5,fernBase:y1+Math.min(P.border*0.3,3)};
+}
+const clampN=(v,lo,hi,d)=>typeof v==='number'&&isFinite(v)?Math.min(hi,Math.max(lo,v)):d;
+function normPlant(p){
+  p=p||{};
+  const seed=Math.max(1,Math.round(clampN(p.seed,1,1e9,1))), flip=!!p.flip, x=clampN(p.x,-1e6,1e6,0), width=Math.round(clampN(p.width,30,200,100));
+  if(p.kind==='bush'){const type=BUSH_TYPES[p.type]?p.type:'shrub', T=BUSH_TYPES[type]; return {kind:'bush',type,x,h:clampN(p.h,10,500,P.bushH*T.hMul),width,seed,flip,
+    angle:clampN(p.angle,0,120,T.spread),stems:Math.round(clampN(p.stems,1,16,T.stems)),detail:Math.round(clampN(p.detail,1,2,2)),stem:clampN(p.stem,1,10,P.bushStem)};}
+  if(p.kind==='fern'){const type=FERN_TYPES[p.type]?p.type:'lady'; return {kind:'fern',type,x,h:clampN(p.h,10,500,P.fernH),width,seed,flip,angle:clampN(p.angle,0,120,FERN_TYPES[type].spread),
+    fronds:Math.round(clampN(p.fronds,1,9,P.fronds)),detail:Math.round(clampN(p.detail,1,2,P.fernDetail)),stem:clampN(p.stem,1,10,P.fernStem)};}
+  return {kind:'tree',type:TREE_TYPES[p.type]?p.type:'upright',x,h:clampN(p.h,20,1000,150),width,seed,flip,
+    iter:Math.round(clampN(p.iter,3,7,P.iter)),angle:clampN(p.angle,5,60,P.angle),trunk:clampN(p.trunk,1,40,P.trunk)};
+}
+// growing is the slow part, so grown skeletons are kept while their inputs stay the same
+const growCache=new Map();
+function plantShape(pl){
+  const F=frame(), tree=pl.kind==='tree';
+  const key=tree?['t',pl.type,pl.seed,pl.iter,pl.angle].join():[pl.kind,pl.type,pl.seed,pl.h,pl.angle,pl.fronds,pl.stems,pl.detail,pl.stem,P.twig].join();
+  let g=growCache.get(key);
+  if(!g){
+    g=tree?growTree(mulberry(pl.seed),pl.iter,pl.type,pl.angle):pl.kind==='bush'?growBush(mulberry(pl.seed),pl):growFern(mulberry(pl.seed),pl);
+    g.minY=0; for(const s of g.seg) g.minY=Math.min(g.minY,s.y1);
+    if(growCache.size>300) growCache.clear();
+    growCache.set(key,g);
+  }
+  const ty=tree?F.treeBase:F.fernBase, room=ty-F.y0-P.twig;
+  const sc=tree?Math.min(room,pl.h)/(-g.minY||1):Math.min(1,room/(-g.minY||1));
+  return {seg:g.seg,desc:g.desc,sc,ty,fx:(pl.flip?-1:1)*pl.width/100,maxW:tree?pl.trunk:pl.stem,tree};
+}
+// extent of a placed plant in pattern coordinates (x may run past 0 or W, the pattern wraps)
+function plantBox(pl){
+  const sh=plantShape(pl); let x0=0,x1=0,y0=0;
+  for(const g of sh.seg){const X=g.x1*sh.sc*sh.fx, Y=g.y1*sh.sc; if(X<x0)x0=X; if(X>x1)x1=X; if(Y<y0)y0=Y;}
+  const pad=sh.maxW/2;
+  return {x0:pl.x+x0-pad,x1:pl.x+x1+pad,y0:sh.ty+y0-pad,y1:sh.ty};
+}
+// indices of plants that run into a joint strip (the strip stays solid wood and cuts through them)
+function jointCrossings(plants){
+  if(!(P.seam>0)) return [];
+  const {W}=frame(), hw=P.seam/2, out=[];
+  plants.forEach((pl,i)=>{
+    if(pl.kind!=='tree') return; // ferns and bushes may run over a joint on purpose
+    const b=plantBox(pl);
+    for(let j=0;j<=P.panels;j++){const x=j*W/P.panels;
+      if([-W,0,W].some(s=>b.x0<x+s+hw&&b.x1>x+s-hw)){out.push(i);break;}}
+  });
+  return out;
+}
+
+/* Random layout: makes a set of plants from P.seed and the "random layout" settings,
+   then packs them panel by panel using their real widths, as a starting point for editing. */
+function autoLayout(seed=P.seed){
+  const F=frame(), W=F.W, k=P.panels, pw=W/k, hwS=P.seam/2;
+  const fitted=P.panels>1||P.seam>0, gapM=fitted?Math.max(1.5,P.twig):0;
+  const rng=mulberry(seed), seedOf=r=>1+Math.floor(r()*999999);
+  const items=[];
+  // "Mixed" deals tree types from a shuffled deck, so every type is used before any repeats
+  let deck=[], lastType='';
+  function nextType(){
+    if(!deck.length){
+      deck=TREE_NAMES.slice();
+      for(let i=deck.length-1;i>0;i--){const j=Math.floor(rng()*(i+1)); [deck[i],deck[j]]=[deck[j],deck[i]];}
+      if(deck[deck.length-1]===lastType) [deck[0],deck[deck.length-1]]=[deck[deck.length-1],deck[0]];
+    }
+    return lastType=deck.pop();
+  }
+  for(let tr=0;tr<P.trees;tr++){
+    const type=P.shape==='mixed'?nextType():P.shape;
+    const h=Math.round((F.innerH*(0.65+0.3*rng())+P.border*0.5)*10)/10;
+    const pl=normPlant({kind:'tree',type,h,seed:seedOf(rng),iter:P.iter,angle:P.angle,trunk:P.trunk});
+    items.push({pl,tree:true,i:tr,n:P.trees});
+  }
+  // ferns use their own random stream so adding them keeps the trees unchanged
+  const frng=mulberry(seed*7+13);
+  let fdeck=[];
+  for(let f=0;f<P.ferns;f++){
+    if(!fdeck.length){fdeck=FERN_NAMES.slice(); for(let i=fdeck.length-1;i>0;i--){const j=Math.floor(frng()*(i+1)); [fdeck[i],fdeck[j]]=[fdeck[j],fdeck[i]];}}
+    const type=P.fernShape==='mixed'?fdeck.pop():P.fernShape;
+    const pl=normPlant({kind:'fern',type,h:P.fernH*(FERN_TYPES[type]?.hMul||1),seed:seedOf(frng),fronds:P.fronds,detail:P.fernDetail,stem:P.fernStem});
+    items.push({pl,tree:false,i:f,n:P.ferns});
+  }
+  // bushes too, from a third stream
+  const brng=mulberry(seed*13+7);
+  let bdeck=[];
+  for(let q=0;q<P.bushes;q++){
+    if(!bdeck.length){bdeck=BUSH_NAMES.slice(); for(let i=bdeck.length-1;i>0;i--){const j=Math.floor(brng()*(i+1)); [bdeck[i],bdeck[j]]=[bdeck[j],bdeck[i]];}}
+    const type=P.bushShape==='mixed'?bdeck.pop():P.bushShape;
+    items.push({pl:normPlant({kind:'bush',type,seed:seedOf(brng)}),tree:false,i:q,n:P.bushes,bush:true});
+  }
+  const band=Math.max(P.fernH,P.bushH)*1.1;
+  function profile(sh){ // full width, and width near the ground where ferns grow
+    let fa=Infinity,fb=-Infinity,la=Infinity,lb=-Infinity;
+    for(const g of sh.seg) for(const [x,y] of [[g.x0,g.y0],[g.x1,g.y1]]){
+      const X=x*sh.sc*sh.fx, Y=y*sh.sc;
+      if(X<fa)fa=X; if(X>fb)fb=X;
+      if(Y>=-band){ if(X<la)la=X; if(X>lb)lb=X; }
+    }
+    if(fa===Infinity){fa=0;fb=0;}
+    if(la===Infinity){la=0;lb=0;}
+    return {fa,fb,la,lb};
+  }
+  // how far apart two neighbours' origins must be so they don't touch
+  function sep(p,q,a,b){
+    let d=p.lb-q.la+P.twig;
+    if(a.tall&&b.tall) d=Math.max(d,(p.fb-q.fa)*0.6);
+    return Math.max(d,0);
+  }
+  // interleave trees and ferns around the shade, then split into panels of equal "width load"
+  for(const it of items){it.tall=it.tree||!!FERN_TYPES[it.pl.type]?.tall; it.o=(it.i+0.5)/it.n+(it.tree?0:it.bush?2e-6:1e-6); it.pr=profile(plantShape(it.pl)); it.w=it.tall?(it.pr.fb-it.pr.fa)*0.6:(it.pr.lb-it.pr.la);}
+  items.sort((a,b)=>a.o-b.o);
+  const panels=Array.from({length:k},()=>[]), total=items.reduce((a,it)=>a+it.w,0)||1;
+  let cum=0; for(const it of items){const j=Math.min(k-1,Math.floor((cum+it.w/2)/total*k)); cum+=it.w; panels[j].push(it);}
+  const out=[];
+  for(let j=0;j<k;j++){
+    const list=panels[j].sort((a,b)=>a.o-b.o), n=list.length; if(!n) continue;
+    const L=j*pw+hwS+gapM, R=(j+1)*pw-hwS-gapM, avail=R-L; if(avail<=1) continue;
+    const pr=list.map(it=>it.pr), seps=[];
+    let span=-pr[0].fa+pr[n-1].fb;
+    for(let i=1;i<n;i++){seps.push(sep(pr[i-1],pr[i],list[i-1],list[i])); span+=seps[i-1];}
+    // a crowded panel is scaled down uniformly
+    const s=span>avail?avail/span:1, gap=(avail-span*s)/n;
+    let x=L+gap/2-pr[0].fa*s;
+    for(let i=0;i<n;i++){
+      if(i>0) x+=seps[i-1]*s+gap;
+      const pl=list[i].pl;
+      if(s<1){const room=(pl.kind==='tree'?F.treeBase:F.fernBase)-F.y0-P.twig; pl.h=Math.round(Math.min(room,pl.h)*s*10)/10;}
+      pl.x=Math.round(x*10)/10;
+      out.push(pl);
+    }
+  }
+  return out;
+}
+
+/* ---------- project files ---------- */
+const PROJECT_KEYS=['diameter','thick','height','border','panels','seam','style','twig','near','bg','web','round','seed','shape','trees','ferns','fernShape','bushes','bushShape'];
+const STYLES=['silhouette','glowlace','glow'];
+function toProject(name){
+  const settings={}; for(const k of PROJECT_KEYS) settings[k]=P[k];
+  return {app:'veneer-lampshade',version:1,name:name||'lampshade',units:'mm',settings,plants:(P.plants||[]).map(p=>Object.assign({},p))};
+}
+function applyProject(j){
+  if(!j||typeof j!=='object'||!Array.isArray(j.plants)) throw new Error('This is not a lampshade project file.');
+  const s=Object.assign({thick:0},j.settings); // files from before the thickness setting were cut at the plain diameter
+  for(const k of PROJECT_KEYS) if(typeof s[k]===typeof P[k]&&(typeof s[k]!=='number'||isFinite(s[k]))) P[k]=s[k];
+  if(!STYLES.includes(P.style)) P.style='silhouette';
+  P.panels=Math.round(clampN(P.panels,1,8,1));
+  P.plants=j.plants.map(normPlant);
+  return j.name||'';
+}
+
+let G=null;
+function generate(){
+  if(!window.ClipperLib||!window.d3) return {error:'The geometry libraries did not load. Check your connection and reload the page.'};
+  const CT=ClipperLib.ClipType;
+  const rng=mulberry(P.seed);
+  const W=circ(), H=P.height, y0=P.border, y1=H-P.border, innerH=y1-y0;
+  if(innerH<10) return {error:'The solid bands leave no room for a pattern. Reduce the band or increase the height.'};
+  const near=Math.min(P.near,P.bg), bg=P.bg;
+
+  /* trees */
+  const groups=new Map(); // quantized width -> polylines
+  const sampleMap=new Map();
+  function addPlant(seg,desc,tx,ty,sc,fx,maxW,minW){
+    let root=1; for(let i=0;i<desc.length;i++) if(seg[i].parent<0&&desc[i]>root) root=desc[i];
+    let minX=Infinity,maxX=-Infinity; for(const g of seg){const X=tx+g.x1*sc*fx; if(X<minX)minX=X; if(X>maxX)maxX=X;}
+    const shifts=[0]; if(minX<0) shifts.push(W); if(maxX>W) shifts.push(-W);
+    const polyOf=new Int32Array(seg.length).fill(-1), lines=[], lineW=[];
+    for(let i=0;i<seg.length;i++){
+      const g=seg[i], w=Math.max(minW,maxW*(g.wk||Math.pow(desc[i]/root,0.5)));
+      const q=Math.round(w*4)/4;
+      const X0=tx+g.x0*sc*fx, Y0=ty+g.y0*sc, X1=tx+g.x1*sc*fx, Y1=ty+g.y1*sc;
+      const p=g.parent; let li=-1;
+      if(p>=0 && lineW[polyOf[p]]===q && lines[polyOf[p]].last===p) li=polyOf[p];
+      if(li<0){li=lines.length; lines.push({pts:[[X0,Y0]],last:-1}); lineW.push(q);}
+      lines[li].pts.push([X1,Y1]); lines[li].last=i; polyOf[i]=li;
+      const sk=Math.floor(X1/2.5)+','+Math.floor(Y1/2.5), old=sampleMap.get(sk);
+      if(!old||old[2]<q/2) sampleMap.set(sk,[X1,Y1,q/2]);
+    }
+    for(let li=0;li<lines.length;li++){
+      const arr=groups.get(lineW[li])||groups.set(lineW[li],[]).get(lineW[li]);
+      for(const sh of shifts) arr.push(toC(lines[li].pts.map(p=>[p[0]+sh,p[1]])));
+    }
+  }
+  const plants=P.plants||autoLayout();
+  for(const pl of plants){
+    const sh=plantShape(pl); if(!sh.seg.length) continue;
+    const x=((pl.x%W)+W)%W;
+    addPlant(sh.seg,sh.desc,x,sh.ty,sh.sc,sh.fx,sh.maxW,P.twig);
+  }
+  let tree=[];
+  for(const [w,paths] of groups) tree=tree.concat(offsetC(paths,w/2,true));
+  tree=boolOp(tree,null,CT.ctUnion);
+  const samples=[...sampleMap.values()];
+  const tboxes=tree.map(p=>ClipperLib.Clipper.GetBounds([p]));
+
+  /* sample grid for distance-to-tree */
+  const cell=Math.max(4,near), GX=Math.max(1,Math.floor(W/cell)), cw=W/GX;
+  const wdx=dx=>dx-W*Math.round(dx/W), key=(gx,gy)=>(((gx%GX)+GX)%GX)+','+gy;
+  const tgrid=new Map();
+  samples.forEach((s,i)=>{const sx=((s[0]%W)+W)%W; const k=key(Math.floor(sx/cw),Math.floor(s[1]/cell)); (tgrid.get(k)||tgrid.set(k,[]).get(k)).push(i);});
+  const reach=bg+P.trunk;
+  function treeDist(x,y){
+    const gx=Math.floor(x/cw), gy=Math.floor(y/cell), R=Math.ceil(reach/Math.min(cw,cell)); let best=reach;
+    for(let i=-R;i<=R;i++)for(let j=-R;j<=R;j++){const arr=tgrid.get(key(gx+i,gy+j)); if(!arr) continue;
+      for(const k of arr){const s=samples[k]; const d=Math.hypot(wdx(s[0]-x),s[1]-y)-s[2]; if(d<best) best=d;}}
+    return best;
+  }
+
+  /* Voronoi sites */
+  let cellsC=[], skipped=0;
+  if(P.style!=='glow'){
+    const sites=[], sgrid=new Map();
+    function crowded(x,y,r){
+      const gx=Math.floor(x/cw), gy=Math.floor(y/cell), R=Math.ceil(r/Math.min(cw,cell));
+      for(let i=-R;i<=R;i++)for(let j=-R;j<=R;j++){const arr=sgrid.get(key(gx+i,gy+j)); if(!arr) continue;
+        for(const k of arr){const s=sites[k]; const dx=wdx(s[0]-x), dy=s[1]-y; if(dx*dx+dy*dy<r*r) return true;}}
+      return false;
+    }
+    const attempts=Math.ceil(30*W*innerH/(near*bg));
+    for(let i=0;i<attempts;i++){
+      const x=rng()*W, y=y0+rng()*innerH;
+      if(crowded(x,y,near)) continue;
+      const d=treeDist(x,y);
+      if(d<near*0.3) continue;
+      const f=Math.min(1,Math.max(0,d/bg)), r=near+(bg-near)*f*f*(3-2*f);
+      if(crowded(x,y,r)) continue;
+      sites.push([x,y]); const k=key(Math.floor(x/cw),Math.floor(y/cell)); (sgrid.get(k)||sgrid.set(k,[]).get(k)).push(sites.length-1);
+    }
+    // one Voronoi diagram per stretch between joint strips, bounded by the strip edges, so cells end
+    // in a clean straight edge (web/2 from the strip) instead of leaving slivers where a strip cuts them.
+    // Without strips the pattern wraps: sites are copied at x +/- W and cells are clipped to [0, W].
+    function voronoiCells(pts,box,own,clip){
+      if(pts.length<1) return;
+      const vor=d3.Delaunay.from(pts).voronoi(box);
+      for(let j=0;j<pts.length;j++){
+        const poly=vor.cellPolygon(j); if(!poly) continue; poly.pop();
+        let mn=Infinity,mx=-Infinity; for(const p of poly){mn=Math.min(mn,p[0]);mx=Math.max(mx,p[0]);}
+        if(mx<=0||mn>=W) continue;
+        const ins=inset(poly,P.web/2);
+        if(ins.length<3||area(ins)<4){ if(j<own) skipped++; continue; }
+        let r=roundPoly(ins,P.round); if(clip){r=clipHalf(r,1,0,0); r=clipHalf(r,-1,0,-W);}
+        if(r.length>=3) cellsC.push(toC(r));
+      }
+    }
+    if(P.seam>0){
+      const k=P.panels, hw=P.seam/2;
+      for(let j=0;j<k;j++){
+        const lo=j*W/k+hw, hi=(j+1)*W/k-hw; if(hi-lo<P.web*2) continue;
+        const sub=sites.filter(([x])=>x>lo&&x<hi);
+        voronoiCells(sub,[lo,y0,hi,y1],sub.length,false);
+      }
+    }else if(sites.length){
+      voronoiCells(sites.concat(sites.map(([x,y])=>[x-W,y]),sites.map(([x,y])=>[x+W,y])),[-W,y0,2*W,y1],sites.length,true);
+    }
+  }
+
+  /* combine trees and cells */
+  const inner=rectC(0,y0,W,y1);
+  const treeIn=boolOp(tree,inner,CT.ctIntersection);
+  const m=Math.min(0.8,P.web*0.3), opening=paths=>offsetC(offsetC(paths,-m),m);
+  let holesC;
+  // only cells that touch a tree need boolean work
+  const pad=(P.web+1)*CS, touch=[], free=[];
+  for(const c of cellsC){
+    const b=ClipperLib.Clipper.GetBounds([c]);
+    (tboxes.some(t=>b.left<t.right+pad&&b.right>t.left-pad&&b.top<t.bottom+pad&&b.bottom>t.top-pad)?touch:free).push(c);
+  }
+  if(P.style==='silhouette') holesC=free.concat(opening(boolOp(touch,tree,CT.ctDifference)));
+  else if(P.style==='glowlace') holesC=free.concat(opening(boolOp(touch,offsetC(tree,P.web),CT.ctDifference)),treeIn);
+  else holesC=treeIn;
+  // solid vertical strips centred on every seam (panel joins and the wrap-around join)
+  if(P.seam>0){
+    const strips=[], hw=P.seam/2;
+    for(let j=0;j<P.panels;j++){const x=j*W/P.panels; strips.push(...rectC(x-hw,-1,x+hw,H+1));}
+    strips.push(...rectC(W-hw,-1,W+1,H+1));
+    const xs=strips.map(r=>[r[0].X,r[1].X]), hit=[], keep=[];
+    for(const h of holesC){const b=ClipperLib.Clipper.GetBounds([h]); (xs.some(([l,r])=>b.left<r&&b.right>l)?hit:keep).push(h);}
+    // holes with inner rings stay grouped by running the difference on all touching paths at once
+    holesC=keep.concat(offsetC(offsetC(boolOp(hit,strips,CT.ctDifference),-m),m));
+  }
+  const minA=4*CS*CS;
+  holesC=holesC.filter(p=>Math.abs(ClipperLib.Clipper.Area(p))>=minA);
+  let net=0; for(const p of holesC) net+=ClipperLib.Clipper.Area(p);
+  return {W,H,y0,y1,holesC,holes:holesC.map(fromC),skipped,openPct:100*Math.abs(net)/(CS*CS)/(W*H),plants,crossings:jointCrossings(plants)};
+}
+
+/* ---------- flat preview & export ---------- */
+// Every join overlaps: each panel carries a full-width strip at both ends,
+// and neighbouring panels are glued strip-on-strip.
+function panelSpans(){
+  const {W}=G, k=P.panels, pw=W/k, ov=P.seam/2, spans=[];
+  for(let j=0;j<k;j++) spans.push({lo:j*pw-ov, hi:(j+1)*pw+ov});
+  return spans;
+}
+function panelHoles(sp){
+  return P.panels===1&&P.seam===0?G.holesC:boolOp(G.holesC,rectC(sp.lo,-1,sp.hi,G.H+1),ClipperLib.ClipType.ctIntersection);
+}
+function renderFlat(){
+  // shown as assembled: every overlap glued, so the ruler reads the finished circumference.
+  // The view opens at the middle of the closing joint, so half of that strip shows at each end.
+  const svg=$('#flat'); const {H,W}=G, k=P.panels, hw=P.seam/2;
+  let d=''; for(const h of G.holes) d+=pathOf(h);
+  let marks='';
+  const starts=[0]; for(let j=1;j<k;j++) starts.push(j*W/k);
+  if(hw>0){
+    marks+=`<rect x="0" y="0" width="${hw}" height="${H}" fill="var(--ink)" opacity=".12"/><rect x="${W-hw}" y="0" width="${hw}" height="${H}" fill="var(--ink)" opacity=".12"/>`;
+    for(let j=1;j<starts.length;j++) marks+=`<rect x="${starts[j]-hw}" y="0" width="${2*hw}" height="${H}" fill="var(--ink)" opacity=".12"/>`;
+  }
+  for(let j=1;j<starts.length;j++) marks+=`<line x1="${starts[j]}" y1="0" x2="${starts[j]}" y2="${H}" stroke="var(--ink)" stroke-width="${W*0.0012}" stroke-dasharray="${W*0.004} ${W*0.003}" opacity=".7"/>`;
+  // ruler along the bottom, in mm with cm labels
+  const fs=W*0.016, sw=W*0.0011, top=H+fs*0.6, rh=fs*3.4;
+  let r=`<line x1="0" y1="${top}" x2="${W}" y2="${top}" stroke="var(--muted)" stroke-width="${sw}"/>`;
+  for(let x=0;x<=W+1e-6;x+=10){
+    const len=x%100===0?fs*1.1:x%50===0?fs*0.75:fs*0.4;
+    r+=`<line x1="${x}" y1="${top}" x2="${x}" y2="${top+len}" stroke="var(--muted)" stroke-width="${sw}"/>`;
+    if(x%100===0&&W-x>fs*4.5) r+=`<text x="${x}" y="${top+fs*2.4}" font-size="${fs}" fill="var(--muted)" text-anchor="${x===0?'start':'middle'}">${x/10}</text>`;
+  }
+  r+=`<line x1="${W}" y1="${top}" x2="${W}" y2="${top+fs*1.1}" stroke="var(--ink)" stroke-width="${sw*1.6}"/>`;
+  r+=`<text x="${W}" y="${top+fs*2.4}" font-size="${fs}" font-weight="600" fill="var(--ink)" text-anchor="end">${(W/10).toFixed(1)} cm</text>`;
+  for(let j=1;j<starts.length;j++){const x=starts[j]; r+=`<line x1="${x}" y1="${H}" x2="${x}" y2="${top+fs*1.1}" stroke="var(--ink)" stroke-width="${sw*1.6}" stroke-dasharray="${fs*0.3} ${fs*0.2}" opacity=".6"/>`;}
+  svg.setAttribute('viewBox',`0 0 ${W.toFixed(2)} ${(H+rh).toFixed(2)}`);
+  svg.innerHTML=`<rect width="${W}" height="${H}" fill="var(--sheet-wood)"/><path d="${d}" fill="var(--sheet-hole)" fill-rule="evenodd"/>${marks}<g font-family="var(--font)">${r}</g>`;
+}
+function buildSVG(){
+  const {H}=G, spans=panelSpans(), gap=10, TH=spans.length*H+(spans.length-1)*gap;
+  const maxW=Math.max(...spans.map(sp=>sp.hi-sp.lo));
+  let body='';
+  spans.forEach((sp,j)=>{
+    const oy=j*(H+gap);
+    body+=`<rect x="0" y="${oy}" width="${(sp.hi-sp.lo).toFixed(3)}" height="${H}"/>\n`;
+    let d=''; for(const c of panelHoles(sp)) if(c.length>=3) d+=pathOf(fromC(c),-sp.lo,oy);
+    if(d) body+=`<path d="${d}"/>\n`;
+  });
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<!-- Lampshade: ring diameter ${P.diameter} mm, material ${P.thick} mm, cut circumference ${G.W.toFixed(1)} mm, height ${P.height} mm, seed ${P.seed}. ${P.seam} mm overlap strip at both ends of every panel. Units: mm. -->\n<svg xmlns="http://www.w3.org/2000/svg" width="${maxW.toFixed(3)}mm" height="${TH}mm" viewBox="0 0 ${maxW.toFixed(3)} ${TH}">\n<g fill="none" stroke="#ff0000" stroke-width="0.1">\n${body}</g>\n</svg>\n`;
+}
+// Minimal R12 ASCII DXF writer (mm). Closed POLYLINEs, CIRCLEs and LINEs on layers CUT and SCORE.
+// Input coordinates are y-down (like SVG); the writer flips them so drawings are upright in CAD.
+function writeDXF({width,height,polys=[],circles=[],lines=[]}){
+  const f=n=>+n.toFixed(3), d=[], add=(...a)=>{for(const x of a) d.push(String(x));};
+  add(0,'SECTION',2,'HEADER',9,'$ACADVER',1,'AC1009',9,'$INSUNITS',70,4,9,'$MEASUREMENT',70,1,
+      9,'$EXTMIN',10,0,20,0,30,0,9,'$EXTMAX',10,f(width),20,f(height),30,0,0,'ENDSEC');
+  add(0,'SECTION',2,'TABLES',0,'TABLE',2,'LAYER',70,2,
+      0,'LAYER',2,'CUT',70,0,62,1,6,'CONTINUOUS',
+      0,'LAYER',2,'SCORE',70,0,62,5,6,'CONTINUOUS',0,'ENDTAB',0,'ENDSEC');
+  add(0,'SECTION',2,'ENTITIES');
+  for(const {pts,layer='CUT'} of polys){
+    add(0,'POLYLINE',8,layer,66,1,70,1,10,0,20,0,30,0);
+    for(const [x,y] of pts) add(0,'VERTEX',8,layer,10,f(x),20,f(height-y),30,0);
+    add(0,'SEQEND',8,layer);
+  }
+  for(const {x,y,r,layer='CUT'} of circles) add(0,'CIRCLE',8,layer,10,f(x),20,f(height-y),30,0,40,r);
+  for(const {a,b,layer='SCORE'} of lines) add(0,'LINE',8,layer,10,f(a[0]),20,f(height-a[1]),30,0,11,f(b[0]),21,f(height-b[1]),31,0);
+  add(0,'ENDSEC',0,'EOF');
+  return d.join('\n')+'\n';
+}
+// one panel's outline and cutouts, moved to x = 0 and down by oy
+function panelPolys(sp,oy=0){
+  const {H}=G, w=sp.hi-sp.lo, polys=[{pts:[[0,oy],[w,oy],[w,oy+H],[0,oy+H]]}];
+  for(const c of panelHoles(sp)) if(c.length>=3) polys.push({pts:fromC(c).map(([x,y])=>[x-sp.lo,y+oy])});
+  return polys;
+}
+// the cut file as DXF: same layout as the SVG, panels stacked top to bottom with a 10 mm gap
+function buildDXF(){
+  const {H}=G, spans=panelSpans(), gap=10, polys=[];
+  spans.forEach((sp,j)=>polys.push(...panelPolys(sp,j*(H+gap))));
+  return writeDXF({width:Math.max(...spans.map(sp=>sp.hi-sp.lo)),height:spans.length*H+(spans.length-1)*gap,polys});
+}
+// panel j (from 0) on its own, for cutting one panel per job
+function buildPanelDXF(j){
+  const sp=panelSpans()[j];
+  return writeDXF({width:sp.hi-sp.lo,height:G.H,polys:panelPolys(sp)});
+}
+function renderStats(){
+  const {W,H,holes,skipped,openPct}=G, k=P.panels, pw=W/k+P.seam;
+  $('#stats').innerHTML=`<span>Cut circumference <b>${W.toFixed(1)} mm</b> (ring ${P.diameter} + ${P.thick} mm material)</span><span>${k>1?`${k} panels, each`:'Sheet'} <b>${pw.toFixed(0)} × ${H} mm</b></span>`+
+    `<span>Veneer length <b>${(k*pw).toFixed(0)} mm</b>${P.seam>0?` (incl. ${k} × ${P.seam} mm overlap)`:''}</span>`+
+    `<span>Cutouts <b>${holes.length}</b></span><span>Open area <b>${openPct.toFixed(0)}%</b></span>`+
+    (skipped?`<span>Tiny cells left uncut <b>${skipped}</b></span>`:'');
+  const w=[];
+  if(P.web<2) w.push('Wood under 2 mm between cells may snap where it runs across the grain.');
+  if(pw>600) w.push(`Each panel is ${pw.toFixed(0)} mm wide. Check it fits your laser bed, or cut it in more panels.`);
+  if(openPct>60) w.push('Over 60% open area makes the veneer delicate to handle. Try thicker wood between cells.');
+  if(P.twig<3&&G.plants.some(p=>p.kind==='fern'&&FINE_FERNS.includes(p.type)))
+    w.push('Maidenhair and bracken leaflets are fine and run across the grain. A twig width of 3 mm or more cuts them more reliably.');
+  if(G.crossings.length) w.push(`${G.crossings.length===1?'One plant runs':G.crossings.length+' plants run'} into a joint strip (marked ⚠ in the list). The strip stays solid wood, so it cuts through the plant.`);
+  $('#warn').textContent=w.join(' ');
+  if(!$('#code').hidden) $('#code').value=buildSVG();
+}
+
+/* ---------- lamp textures ---------- */
+let texOn=null, texOff=null, texW=0, texH=0, lit=true;
+function makeTex(on){
+  const {W,H,holes}=G; texW=2048; const s=texW/W; texH=Math.round(H*s);
+  const c=document.createElement('canvas'); c.width=texW*2; c.height=texH;
+  const g=c.getContext('2d'); const path=new Path2D(holes.map(h=>pathOf(h)).join(''));
+  const gr=mulberry(7), grain=[]; for(let x=0;x<W;x+=0.9+gr()*1.2) grain.push([x,0.15+gr()*0.5,gr()]);
+  for(let k=0;k<2;k++){
+    g.setTransform(s,0,0,s,k*texW,0);
+    g.fillStyle=on?'#86461a':'#c39a6b'; g.fillRect(0,0,W,H);
+    g.strokeStyle=on?'#4e250a':'#946a40';
+    for(const [x,w,a] of grain){g.globalAlpha=(on?0.35:0.45)*a; g.lineWidth=w; g.beginPath(); g.moveTo(x,0); g.bezierCurveTo(x+a*2,H*0.3,x-a*2,H*0.7,x+a,H); g.stroke();}
+    g.globalAlpha=1;
+    if(on){g.shadowColor='rgba(255,200,120,0.9)'; g.shadowBlur=10;}
+    g.fillStyle=on?'#fff3d6':'#ecebe6'; g.fill(path,'evenodd');
+    g.shadowBlur=0;
+  }
+  return c;
+}
+
+/* ---------- cylinder render ---------- */
+const cv=$('#lamp'), ctx=cv.getContext('2d');
+let rot=0, dragging=false, lastX=0, dirty=true, spin=true;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function drawLamp(){
+  if(!G||!texOn) return;
+  const dpr=Math.min(2,window.devicePixelRatio||1), w=cv.clientWidth, h=cv.clientHeight;
+  if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);}
+  ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,w,h);
+  const aspect=P.height/P.diameter; let ch=h*0.8, cw=ch/aspect;
+  if(cw>w*0.8){cw=w*0.8; ch=cw*aspect;}
+  const x0=(w-cw)/2, y0=(h-ch)/2-10;
+  if(lit){const rg=ctx.createRadialGradient(w/2,y0+ch/2,cw*0.2,w/2,y0+ch/2,Math.max(cw,ch)*1.1);
+    rg.addColorStop(0,'rgba(255,184,100,0.32)'); rg.addColorStop(1,'rgba(255,184,100,0)'); ctx.fillStyle=rg; ctx.fillRect(0,0,w,h);}
+  const tex=lit?texOn:texOff, N=Math.ceil(cw*dpr), TAU=Math.PI*2;
+  for(let i=0;i<N;i++){
+    const xn=((i+0.5)/N)*2-1, th=Math.asin(xn), dth=(2/N)/Math.sqrt(Math.max(1e-4,1-xn*xn));
+    const u=((((th+rot)/TAU)%1)+1)%1*texW, du=Math.min(dth/TAU*texW,texW*0.05);
+    ctx.drawImage(tex,u,0,Math.max(du,0.5),texH,x0+i/dpr,y0,1/dpr+0.35,ch);
+  }
+  const lg=ctx.createLinearGradient(x0,0,x0+cw,0), e=lit?0.45:0.6;
+  lg.addColorStop(0,`rgba(0,0,0,${e})`); lg.addColorStop(0.32,'rgba(0,0,0,0)'); lg.addColorStop(0.68,'rgba(0,0,0,0)'); lg.addColorStop(1,`rgba(0,0,0,${e})`);
+  ctx.fillStyle=lg; ctx.fillRect(x0,y0,cw,ch);
+  if(lit){ctx.globalCompositeOperation='lighter'; const hg=ctx.createRadialGradient(w/2,y0+ch*0.55,0,w/2,y0+ch*0.55,cw*0.5);
+    hg.addColorStop(0,'rgba(255,170,80,0.16)'); hg.addColorStop(1,'rgba(255,170,80,0)'); ctx.fillStyle=hg; ctx.fillRect(x0,y0,cw,ch); ctx.globalCompositeOperation='source-over';}
+}
+let last=performance.now();
+function loop(now){
+  const dt=Math.min(0.05,(now-last)/1000); last=now;
+  if(spin&&!dragging){rot+=dt*0.18; dirty=true;}
+  if(dirty){drawLamp(); dirty=false;}
+  requestAnimationFrame(loop);
+}
+const stage=$('#stage');
+stage.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return; dragging=true; lastX=e.clientX; stage.setPointerCapture(e.pointerId);});
+stage.addEventListener('pointermove',e=>{if(!dragging)return; rot-=(e.clientX-lastX)/(cv.clientWidth*0.25); lastX=e.clientX; dirty=true;});
+const end=()=>{dragging=false;}; stage.addEventListener('pointerup',end); stage.addEventListener('pointercancel',end);
+addEventListener('resize',()=>{dirty=true;});
+// spinning is a per-viewer preference, remembered in this browser
+function setSpin(on){
+  spin=on; const b=$('#spinBtn'); b.textContent=on?'Stop spinning':'Spin'; b.setAttribute('aria-pressed',String(on));
+  try{localStorage.setItem('veneer-lampshade-spin',on?'1':'0');}catch(e){}
+}
+let spinPref=null; try{spinPref=localStorage.getItem('veneer-lampshade-spin');}catch(e){}
+setSpin(spinPref?spinPref==='1':!reduce);
+$('#spinBtn').addEventListener('click',()=>setSpin(!spin));
+$('#lampBtn').addEventListener('click',e=>{lit=!lit; e.target.textContent=lit?'Turn lamp off':'Turn lamp on'; e.target.setAttribute('aria-pressed',String(lit)); dirty=true;});
+
+/* ---------- plant editing ---------- */
+const NS='http://www.w3.org/2000/svg';
+const typeLabel=t=>t[0].toUpperCase()+t.slice(1);
+for(const t of TREE_NAMES) $('#shape').add(new Option(typeLabel(t),t));
+for(const t of FERN_NAMES) $('#fernShape').add(new Option(FERN_LABELS[t],t));
+for(const t of BUSH_NAMES) $('#bushShape').add(new Option(BUSH_LABELS[t],t));
+let edKind='';
+const randSeed=()=>1+Math.floor(Math.random()*999999);
+const wrapX=v=>{const W=frame().W; return Math.round((((v%W)+W)%W)*10)/10;};
+function plantName(i){
+  const pl=P.plants[i]; let n=0;
+  for(let j=0;j<=i;j++) if(P.plants[j].kind===pl.kind) n++;
+  return pl.kind==='tree'?`Tree ${n} · ${pl.type}`:pl.kind==='bush'?`Bush ${n} · ${BUSH_LABELS[pl.type]}`:`Fern ${n} · ${FERN_LABELS[pl.type]}`;
+}
+function renderList(){
+  const ul=$('#plist'), bad=new Set(jointCrossings(P.plants)); ul.innerHTML='';
+  P.plants.forEach((pl,i)=>{
+    const li=document.createElement('li'), b=document.createElement('button');
+    b.type='button'; b.className='pitem'; b.setAttribute('aria-pressed',String(i===selected));
+    b.innerHTML=`<span>${plantName(i)}${bad.has(i)?' <span class="warn-dot" title="Runs into a joint strip">⚠</span>':''}</span><small>${Math.round(pl.x)} mm</small>`;
+    b.addEventListener('click',()=>select(i===selected?-1:i));
+    li.appendChild(b); ul.appendChild(li);
+  });
+}
+function renderEditor(){
+  const pl=sel(); $('#editor').hidden=!pl; if(!pl) return;
+  const tree=pl.kind==='tree';
+  $('#edTitle').textContent=plantName(selected);
+  $('#ed-tree').hidden=!tree; $('#ed-fern').hidden=pl.kind!=='fern'; $('#ed-bush').hidden=pl.kind!=='bush'; $('#edBloomRow').hidden=pl.kind!=='bush';
+  $('#edBloom').checked=pl.detail>=2;
+  if(edKind!==pl.kind){
+    edKind=pl.kind; const t=$('#edType'); t.innerHTML='';
+    const K={tree:[TREE_NAMES,typeLabel,'Tree type'],fern:[FERN_NAMES,n=>FERN_LABELS[n],'Fern type'],bush:[BUSH_NAMES,n=>BUSH_LABELS[n],'Bush type']}[pl.kind];
+    for(const n of K[0]) t.add(new Option(K[1](n),n));
+    $('#edTypeLabel').textContent=K[2];
+  }
+  $('#edType').value=pl.type;
+  $('#edX').value=pl.x; $('#edFlip').checked=pl.flip;
+  for(const f of syncers) f();
+}
+function select(i){selected=i; renderList(); renderEditor(); renderOverlay();}
+function changed(){renderList(); renderEditor(); renderOverlay(); schedule(); autosave();}
+
+// centre of the widest stretch not taken by a plant or a joint strip, for placing a new plant
+function freeSpot(){
+  const {W}=frame(), k=P.panels, hw=P.seam/2, segs=[];
+  const put=(a,b)=>{const len=Math.min(W,b-a); a=((a%W)+W)%W; if(a+len>W){segs.push([a,W],[0,a+len-W]);} else segs.push([a,a+len]);};
+  for(const pl of P.plants){const b=plantBox(pl); put(b.x0,b.x1);}
+  for(let j=0;j<k;j++){const x=j*W/k; put(x-hw-5,x+hw+5);}
+  segs.sort((a,b)=>a[0]-b[0]);
+  let best=0, at=W/2, end=segs[0][1];
+  for(let i=1;i<segs.length;i++){
+    if(segs[i][0]-end>best){best=segs[i][0]-end; at=(end+segs[i][0])/2;}
+    end=Math.max(end,segs[i][1]);
+  }
+  if(segs[0][0]+W-end>best) at=(end+segs[0][0]+W)/2;
+  return wrapX(at);
+}
+function newPlant(kind){
+  checkpoint(true);
+  const like=sel()&&sel().kind===kind?sel():P.plants.slice().reverse().find(p=>p.kind===kind);
+  const pl=kind==='tree'
+    ? normPlant(Object.assign({iter:P.iter,angle:P.angle,trunk:P.trunk,h:frame().innerH*0.8},like,{kind,
+        type:P.shape==='mixed'?TREE_NAMES[Math.floor(Math.random()*TREE_NAMES.length)]:P.shape,flip:false}))
+    : kind==='bush' ? (()=>{
+        const type=P.bushShape==='mixed'?BUSH_NAMES[Math.floor(Math.random()*BUSH_NAMES.length)]:P.bushShape;
+        return normPlant(Object.assign({},like,{kind,type,flip:false,width:100,h:undefined,angle:undefined,stems:undefined}));
+      })()
+    : (()=>{
+        const type=P.fernShape==='mixed'?FERN_NAMES[Math.floor(Math.random()*FERN_NAMES.length)]:P.fernShape;
+        return normPlant(Object.assign({fronds:P.fronds,detail:P.fernDetail,stem:P.fernStem},like,{kind,type,flip:false,angle:undefined,h:P.fernH*(FERN_TYPES[type].hMul||1)}));
+      })();
+  pl.seed=randSeed(); pl.x=freeSpot();
+  P.plants.push(pl); selected=P.plants.length-1; changed();
+}
+$('#addTree').addEventListener('click',()=>newPlant('tree'));
+$('#addFern').addEventListener('click',()=>newPlant('fern'));
+$('#addBush').addEventListener('click',()=>newPlant('bush'));
+$('#edBloom').addEventListener('change',e=>{const pl=sel(); if(!pl) return; checkpoint(true); pl.detail=e.target.checked?2:1; changed();});
+$('#edType').addEventListener('change',e=>{
+  const pl=sel(); if(!pl) return; checkpoint(true);
+  // ferns keep their size relative to the usual height of their type, so a tree fern gets taller
+  if(pl.kind==='fern'){const m=t=>FERN_TYPES[t].hMul||1; pl.h=Math.min(300,Math.round(pl.h*m(e.target.value)/m(pl.type)/5)*5);}
+  if(pl.kind==='fern') pl.angle=FERN_TYPES[e.target.value].spread;
+  if(pl.kind==='bush'){const T=BUSH_TYPES[e.target.value]; pl.h=Math.min(250,Math.round(pl.h*T.hMul/BUSH_TYPES[pl.type].hMul/5)*5); pl.angle=T.spread; pl.stems=T.stems;}
+  pl.type=e.target.value; changed();
+});
+$('#edX').addEventListener('change',e=>{const pl=sel(), v=parseFloat(e.target.value); if(!pl||!isFinite(v)) return; checkpoint(true); pl.x=wrapX(v); changed();});
+$('#edFlip').addEventListener('change',e=>{const pl=sel(); if(!pl) return; checkpoint(true); pl.flip=e.target.checked; changed();});
+$('#edReroll').addEventListener('click',()=>{const pl=sel(); if(!pl) return; checkpoint(true); pl.seed=randSeed(); changed();});
+$('#edDup').addEventListener('click',()=>{
+  const pl=sel(); if(!pl) return; checkpoint(true);
+  const c=Object.assign({},pl); c.x=freeSpot(); P.plants.push(c); selected=P.plants.length-1; changed();
+});
+$('#edDel').addEventListener('click',()=>{if(!sel()) return; checkpoint(true); P.plants.splice(selected,1); selected=-1; changed();});
+$('#fillBtn').addEventListener('click',()=>{checkpoint(true); P.plants=autoLayout(randSeed()); selected=-1; changed();});
+
+/* plant outlines over the unrolled shade, for selecting and dragging */
+function renderOverlay(){
+  const svg=$('#flat'); if(!G) return;
+  let ov=svg.querySelector('#ov'); if(!ov){ov=document.createElementNS(NS,'g'); ov.id='ov'; svg.appendChild(ov);}
+  const {W}=frame(), f=v=>v.toFixed(1);
+  // big plants first, so ferns under a canopy stay on top and can be picked
+  const order=P.plants.map((pl,i)=>({i,b:plantBox(pl)})).sort((p,q)=>(q.b.x1-q.b.x0)*(q.b.y1-q.b.y0)-(p.b.x1-p.b.x0)*(p.b.y1-p.b.y0));
+  let out='';
+  for(const {i,b} of order){
+    const pl=P.plants[i], lx0=b.x0-pl.x, lx1=b.x1-pl.x;
+    let skel='';
+    if(i===selected){
+      const sh=plantShape(pl); let prev=-2;
+      for(let s=0;s<sh.seg.length;s++){const g=sh.seg[s];
+        if(g.parent!==prev) skel+='M'+f(g.x0*sh.sc*sh.fx)+' '+f(sh.ty+g.y0*sh.sc);
+        skel+='L'+f(g.x1*sh.sc*sh.fx)+' '+f(sh.ty+g.y1*sh.sc); prev=s;}
+    }
+    let body='';
+    for(const s of [0,-W,W]){
+      body+=`<rect class="box" x="${f(lx0+s)}" y="${f(b.y0)}" width="${f(lx1-lx0)}" height="${f(b.y1-b.y0)}" rx="3"/>`;
+      if(skel) body+=`<path class="skel" transform="translate(${f(s)} 0)" d="${skel}"/>`;
+    }
+    out+=`<g class="pl${i===selected?' sel':''}" data-i="${i}" transform="translate(${f(wrapX(pl.x))} 0)">${body}</g>`;
+  }
+  ov.innerHTML=out;
+}
+const flat=$('#flat'); let drag=null;
+function svgX(e){const m=flat.getScreenCTM(); return m?new DOMPoint(e.clientX,e.clientY).matrixTransform(m.inverse()).x:0;}
+flat.addEventListener('pointerdown',e=>{
+  const g=e.target.closest('.pl'); if(!g) return;
+  const i=+g.dataset.i; if(i!==selected) select(i);
+  drag={i,x0:svgX(e),cx:e.clientX,px:P.plants[i].x,moved:false,g:flat.querySelector(`.pl[data-i="${i}"]`)};
+  drag.g.classList.add('drag'); flat.setPointerCapture(e.pointerId); e.preventDefault();
+});
+flat.addEventListener('pointermove',e=>{
+  if(!drag) return;
+  if(!drag.moved){if(Math.abs(e.clientX-drag.cx)<3) return; checkpoint(true); drag.moved=true;}
+  const pl=P.plants[drag.i]; pl.x=Math.round((drag.px+svgX(e)-drag.x0)*10)/10;
+  drag.g.setAttribute('transform',`translate(${wrapX(pl.x).toFixed(1)} 0)`); $('#edX').value=pl.x;
+});
+const endDrag=()=>{
+  if(!drag) return; const d=drag; drag=null; d.g.classList.remove('drag');
+  if(d.moved){P.plants[d.i].x=wrapX(P.plants[d.i].x); changed();}
+};
+flat.addEventListener('pointerup',endDrag); flat.addEventListener('pointercancel',endDrag);
+
+/* ---------- large view ---------- */
+// scale is screen px per mm; "actual size" is the CSS inch (96 px = 25.4 mm)
+const zdlg=$('#zoomDlg'), zbox=$('#zoomBox'), zsvg=$('#zoomSvg'), MM=96/25.4;
+let zScale=0, zDims=[1,1];
+function renderZoom(){
+  if(!zdlg.open||!G) return;
+  if($('#zoomView').value==='panels'){
+    // each panel as it is cut, stacked like the cut file, with its size above it
+    const {H}=G, spans=panelSpans(), fs=Math.max(5,H*0.03), head=fs*1.8, gap=10;
+    let body='', y=0;
+    spans.forEach((sp,j)=>{
+      const w=sp.hi-sp.lo, oy=y+head; let d='';
+      for(const c of panelHoles(sp)) if(c.length>=3) d+=pathOf(fromC(c),-sp.lo,oy);
+      body+=`<text x="0" y="${(oy-fs*0.5).toFixed(2)}" font-size="${fs.toFixed(2)}" fill="var(--muted)">Panel ${j+1} of ${spans.length} · ${w.toFixed(1)} × ${H} mm</text>`+
+        `<rect y="${oy.toFixed(2)}" width="${w.toFixed(2)}" height="${H}" fill="var(--sheet-wood)"/><path d="${d}" fill="var(--sheet-hole)" fill-rule="evenodd"/>`;
+      y=oy+H+gap;
+    });
+    zDims=[Math.max(...spans.map(sp=>sp.hi-sp.lo)),y-gap];
+    zsvg.innerHTML=`<g font-family="var(--font)">${body}</g>`;
+  } else {
+    const flat=$('#flat').cloneNode(true); flat.querySelector('#ov')?.remove();
+    const v=flat.getAttribute('viewBox').split(' ').map(Number); zDims=[v[2],v[3]];
+    zsvg.innerHTML=flat.innerHTML;
+  }
+  zsvg.setAttribute('viewBox',`0 0 ${zDims[0].toFixed(2)} ${zDims[1].toFixed(2)}`);
+  zsvg.classList.toggle('lines',$('#zoomLines').checked);
+  if(zScale) zApply(); else zFit();
+}
+const zFitScale=()=>Math.max(0.05,Math.min((zbox.clientWidth-32)/zDims[0],(zbox.clientHeight-32)/zDims[1]));
+function zApply(){
+  zsvg.style.width=(zDims[0]*zScale).toFixed(1)+'px'; zsvg.style.height=(zDims[1]*zScale).toFixed(1)+'px';
+  $('#zoomPct').textContent=Math.round(zScale/MM*100)+'%';
+}
+function zFit(){zScale=zFitScale(); zApply();}
+// zoom keeping the point under (cx, cy) in place; without a point, around the middle of the view
+function zoomAt(f,cx,cy){
+  const r=zbox.getBoundingClientRect(); if(cx==null){cx=r.left+r.width/2; cy=r.top+r.height/2;}
+  const a=zsvg.getBoundingClientRect(), mx=(cx-a.left)/zScale, my=(cy-a.top)/zScale;
+  zScale=Math.min(MM*25,Math.max(zFitScale()*0.5,zScale*f)); zApply();
+  const b=zsvg.getBoundingClientRect();
+  zbox.scrollLeft+=b.left+mx*zScale-cx; zbox.scrollTop+=b.top+my*zScale-cy;
+}
+$('#zoomBtn').addEventListener('click',()=>{zdlg.showModal(); zScale=0; renderZoom();});
+$('#zoomClose').addEventListener('click',()=>zdlg.close());
+$('#zoomView').addEventListener('change',()=>{zScale=0; renderZoom();});
+$('#zoomLines').addEventListener('change',()=>zsvg.classList.toggle('lines',$('#zoomLines').checked));
+$('#zoomIn').addEventListener('click',()=>zoomAt(1.5));
+$('#zoomOut').addEventListener('click',()=>zoomAt(1/1.5));
+$('#zoomFit').addEventListener('click',zFit);
+$('#zoomOne').addEventListener('click',()=>zoomAt(MM/zScale));
+zbox.addEventListener('wheel',e=>{if(!(e.ctrlKey||e.metaKey)) return; e.preventDefault(); zoomAt(Math.exp(-e.deltaY*0.002),e.clientX,e.clientY);},{passive:false});
+zbox.addEventListener('dblclick',e=>zoomAt(e.shiftKey?1/2:2,e.clientX,e.clientY));
+let zpan=null;
+zbox.addEventListener('pointerdown',e=>{
+  if(e.pointerType!=='mouse'||e.button!==0) return;
+  zpan={x:e.clientX,y:e.clientY,l:zbox.scrollLeft,t:zbox.scrollTop}; zbox.setPointerCapture(e.pointerId); zbox.classList.add('pan');
+});
+zbox.addEventListener('pointermove',e=>{if(zpan){zbox.scrollLeft=zpan.l-(e.clientX-zpan.x); zbox.scrollTop=zpan.t-(e.clientY-zpan.y);}});
+const zEnd=()=>{zpan=null; zbox.classList.remove('pan');};
+zbox.addEventListener('pointerup',zEnd); zbox.addEventListener('pointercancel',zEnd);
+zdlg.addEventListener('keydown',e=>{
+  if(e.target.closest('select')) return;
+  if(e.key==='+'||e.key==='='){e.preventDefault(); zoomAt(1.5);}
+  else if(e.key==='-'){e.preventDefault(); zoomAt(1/1.5);}
+  else if(e.key==='0'){e.preventDefault(); zFit();}
+  else if(e.key==='1'){e.preventDefault(); zoomAt(MM/zScale);}
+});
+addEventListener('resize',()=>{if(zdlg.open&&zScale<zFitScale()) zFit();});
+
+/* ---------- undo, autosave ---------- */
+const undoStack=[], redoStack=[]; let lastCk=0;
+const snapshot=()=>JSON.stringify(toProject($('#projName').value.trim()));
+// one step per action; a run of slider moves close together counts as one step
+function checkpoint(force){
+  const now=Date.now();
+  if(force||now-lastCk>800){undoStack.push(snapshot()); if(undoStack.length>100) undoStack.shift(); redoStack.length=0;}
+  lastCk=now; undoButtons();
+}
+function undoButtons(){$('#undoBtn').disabled=!undoStack.length; $('#redoBtn').disabled=!redoStack.length;}
+function restore(json){
+  $('#projName').value=applyProject(JSON.parse(json))||'lampshade';
+  if(selected>=P.plants.length) selected=-1;
+  lastCk=0; syncUI(); renderOverlay(); schedule(); autosave(); undoButtons();
+}
+function undo(){if(undoStack.length){redoStack.push(snapshot()); restore(undoStack.pop());}}
+function redo(){if(redoStack.length){undoStack.push(snapshot()); restore(redoStack.pop());}}
+$('#undoBtn').addEventListener('click',undo);
+$('#redoBtn').addEventListener('click',redo);
+addEventListener('keydown',e=>{
+  if(e.target.closest('input,select,textarea')||$('#zoomDlg').open) return;
+  const mod=e.ctrlKey||e.metaKey, k=e.key.toLowerCase();
+  if(mod&&k==='z'){e.preventDefault(); e.shiftKey?redo():undo(); return;}
+  if(mod&&k==='y'){e.preventDefault(); redo(); return;}
+  const pl=sel(); if(!pl||mod) return;
+  if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault(); $('#edDel').click();}
+  else if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+    e.preventDefault(); checkpoint(); pl.x=wrapX(pl.x+(e.key==='ArrowLeft'?-1:1)*(e.shiftKey?10:1)); changed();
+  }
+});
+const STORE='veneer-lampshade-project'; let saveT=null;
+function autosave(){clearTimeout(saveT); saveT=setTimeout(()=>{try{localStorage.setItem(STORE,snapshot());}catch(e){}},400);}
+$('#projName').addEventListener('change',autosave);
+
+/* ---------- update cycle ---------- */
+let timer=null;
+function schedule(){clearTimeout(timer); $('#status').textContent='Building pattern…'; timer=setTimeout(update,160);}
+function update(){
+  let g;
+  try{ g=generate(); }catch(err){ g={error:'Could not build this pattern. Try different settings.'}; console.error(err); }
+  if(!g||g.error){$('#warn').textContent=g?g.error:''; return;}
+  if($('#status').textContent==='Building pattern…') $('#status').textContent='';
+  G=g; renderFlat(); renderOverlay(); renderStats(); renderList(); renderZoom(); texOn=makeTex(true); texOff=makeTex(false); dirty=true;
+}
+
+/* ---------- files ---------- */
+let downloads=null;
+const status=t=>{$('#status').textContent=t;};
+const fileBase=()=>($('#projName').value.trim().replace(/[^\w\-. ]+/g,'_')||'lampshade');
+async function saveFile(filename,data,type){
+  if(downloads){
+    try{await downloads.save({filename,data}); status('Saved '+filename); return;}
+    catch(err){
+      const c=err&&err.code;
+      if(c==='declined'){status('Save cancelled.'); return;}
+      if(c==='rate_limited'){status('A save prompt is already open.'); return;}
+      // claude.ai only saves common file types (not DXF): offer it inside a ZIP instead
+      if(c==='rejected_extension'&&!/\.zip$/i.test(filename)){
+        const d=typeof data==='string'?new TextEncoder().encode(data):new Uint8Array(await new Blob([data]).arrayBuffer());
+        return saveFile(filename+'.zip',makeZip([{name:filename,data:d}]),'application/zip');
+      }
+    }
+  }
+  // outside claude.ai, a plain browser download
+  try{
+    const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([data],{type})); a.download=filename;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+    status('Saved '+filename);
+  }catch(e){status('Saving is not available here. Use Show SVG code and copy it into a .svg file.');}
+}
+$('#codeBtn').addEventListener('click',e=>{
+  const ta=$('#code'), show=ta.hidden; ta.hidden=!show;
+  e.target.textContent=show?'Hide SVG code':'Show SVG code'; e.target.setAttribute('aria-expanded',String(show));
+  if(show){ta.value=buildSVG(); ta.select();}
+});
+$('#saveBtn').addEventListener('click',()=>{if(G) saveFile(`${fileBase()}-D${P.diameter}-H${P.height}-${P.style}.svg`,buildSVG(),'image/svg+xml');});
+$('#saveDxf').addEventListener('click',()=>{if(G) saveFile(`${fileBase()}-D${P.diameter}-H${P.height}-${P.style}.dxf`,buildDXF(),'application/dxf');});
+
+// Panels one file each. One panel saves directly; several go into one ZIP (one prompt, and it also
+// carries DXF where a host only allows common file types).
+const CRC=(()=>{const t=new Uint32Array(256); for(let n=0;n<256;n++){let c=n; for(let k=0;k<8;k++) c=c&1?0xEDB88320^(c>>>1):c>>>1; t[n]=c>>>0;} return t;})();
+function crc32(b,c=0xFFFFFFFF){for(let i=0;i<b.length;i++) c=CRC[(c^b[i])&255]^(c>>>8); return (c^0xFFFFFFFF)>>>0;}
+// store-only ZIP: files is [{name, data: Uint8Array}]
+function makeZip(files){
+  const parts=[], dir=[]; let off=0;
+  const le=(n,b)=>{const a=new Uint8Array(b); for(let i=0;i<b;i++) a[i]=(n>>>(8*i))&255; return a;};
+  const cat=a=>{const n=a.reduce((s,x)=>s+x.length,0), o=new Uint8Array(n); let p=0; for(const x of a){o.set(x,p); p+=x.length;} return o;};
+  for(const f of files){
+    const name=new TextEncoder().encode(f.name), crc=crc32(f.data), sz=f.data.length;
+    const common=[le(20,2),le(0x0800,2),le(0,2),le(0,2),le(0x21,2),le(crc,4),le(sz,4),le(sz,4),le(name.length,2),le(0,2)];
+    const head=cat([le(0x04034b50,4),...common,name]);
+    dir.push(cat([le(0x02014b50,4),le(20,2),...common,le(0,2),le(0,2),le(0,2),le(0,4),le(off,4),name]));
+    parts.push(head,f.data); off+=head.length+sz;
+  }
+  const cd=cat(dir);
+  return new Blob([...parts,cd,cat([le(0x06054b50,4),le(0,4),le(files.length,2),le(files.length,2),le(cd.length,4),le(off,4),le(0,2)])],{type:'application/zip'});
+}
+// a PNG of panel j at true size: white veneer, black cutouts, black outline, with its dpi stored
+// in a pHYs chunk so laser and print software import it at the right scale
+async function panelPNG(j,dpi){
+  const sp=panelSpans()[j], s=dpi/25.4, w=sp.hi-sp.lo, H=G.H;
+  const cv=document.createElement('canvas'); cv.width=Math.ceil(w*s); cv.height=Math.ceil(H*s);
+  const c=cv.getContext('2d'); if(!c) throw new Error('the panel is too large for a PNG at '+dpi+' dpi');
+  c.fillStyle='#fff'; c.fillRect(0,0,cv.width,cv.height); c.setTransform(s,0,0,s,0,0);
+  const path=new Path2D(); for(const ch of panelHoles(sp)) if(ch.length>=3){const q=fromC(ch); path.moveTo(q[0][0]-sp.lo,q[0][1]); for(const [x,y] of q) path.lineTo(x-sp.lo,y); path.closePath();}
+  c.fillStyle='#000'; c.fill(path,'evenodd');
+  c.lineWidth=Math.max(0.2,1/s); c.strokeStyle='#000'; c.strokeRect(c.lineWidth/2,c.lineWidth/2,w-c.lineWidth,H-c.lineWidth);
+  const blob=await new Promise(r=>cv.toBlob(r,'image/png')); if(!blob) throw new Error('the panel is too large for a PNG at '+dpi+' dpi');
+  const png=new Uint8Array(await blob.arrayBuffer()), ppm=Math.round(dpi/0.0254);
+  const chunk=new Uint8Array(21), v=new DataView(chunk.buffer);
+  v.setUint32(0,9); chunk.set([112,72,89,115],4); v.setUint32(8,ppm); v.setUint32(12,ppm); chunk[16]=1;
+  v.setUint32(17,crc32(chunk.subarray(4,17)));
+  const out=new Uint8Array(png.length+21); out.set(png.subarray(0,33)); out.set(chunk,33); out.set(png.subarray(33),54); // after IHDR
+  return out;
+}
+const panelName=(j,ext)=>`${fileBase()}-D${P.diameter}-H${P.height}-${P.style}-panel${j+1}of${P.panels}.${ext}`;
+async function savePanels(ext,make){
+  if(!G) return;
+  status('Preparing '+P.panels+' panel file'+(P.panels>1?'s':'')+'…');
+  try{
+    const files=[]; for(let j=0;j<P.panels;j++) files.push({name:panelName(j,ext),data:await make(j)});
+    if(files.length===1&&ext==='png') return saveFile(files[0].name,new Blob([files[0].data],{type:'image/png'}),'image/png');
+    if(files.length===1) return saveFile(files[0].name,files[0].data,'application/dxf');
+    const enc=new TextEncoder();
+    saveFile(`${fileBase()}-panels-${ext}.zip`,makeZip(files.map(f=>({name:f.name,data:typeof f.data==='string'?enc.encode(f.data):f.data}))),'application/zip');
+  }catch(e){status('Could not make the panel files: '+e.message);}
+}
+$('#savePanelsDxf').addEventListener('click',()=>savePanels('dxf',j=>buildPanelDXF(j)));
+$('#savePanelsPng').addEventListener('click',()=>savePanels('png',j=>panelPNG(j,+$('#pngDpi').value)));
+$('#saveProj').addEventListener('click',()=>saveFile(fileBase()+'.json',JSON.stringify(toProject($('#projName').value.trim()),null,1)+'\n','application/json'));
+$('#openProj').addEventListener('click',()=>$('#projFile').click());
+$('#projFile').addEventListener('change',async e=>{
+  const file=e.target.files[0]; e.target.value=''; if(!file) return;
+  try{
+    const j=JSON.parse(await file.text()), before=snapshot();
+    const name=applyProject(j);
+    undoStack.push(before); redoStack.length=0; undoButtons();
+    $('#projName').value=name||file.name.replace(/\.json$/i,'');
+    selected=-1; syncUI(); renderOverlay(); schedule(); autosave();
+    status('Opened '+file.name);
+  }catch(err){status(`Could not open ${file.name}: ${err instanceof SyntaxError?'it is not valid JSON.':err.message}`);}
+});
+try{
+  if(window.claude&&typeof window.claude.use==='function'){
+    window.claude.use('downloads').then(d=>{downloads=d;}).catch(()=>{});
+  }
+}catch(e){}
+
+// start from the last autosaved project, or from a random layout
+try{const s=localStorage.getItem(STORE); if(s) $('#projName').value=applyProject(JSON.parse(s))||'lampshade';}catch(e){}
+if(!P.plants) P.plants=autoLayout();
+syncUI(); update(); requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
