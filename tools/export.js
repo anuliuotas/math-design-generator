@@ -22,7 +22,9 @@ for (const arg of process.argv.slice(2)) {
 const gen = loadGenerator(overrides), P = gen.P;
 let name = 'lampshade';
 if (project) {
-  name = gen.applyProject(JSON.parse(fs.readFileSync(project, 'utf8'))) || name;
+  const j = JSON.parse(fs.readFileSync(project, 'utf8'));
+  if (j && j.app === 'veneer-box') { console.error('This is a box project. Use node tools/box-export.js.'); process.exit(1); }
+  name = gen.applyProject(j) || name;
   // plant positions are in mm, so they follow the circumference if the diameter or thickness is overridden
   const circ = p => Math.PI * (p.diameter + p.thick), f = circ({ ...P, ...overrides }) / circ(P);
   for (const pl of P.plants) pl.x *= f;

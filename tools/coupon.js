@@ -6,6 +6,8 @@
 const fs = require('fs');
 const loadGenerator = require('./load-generator');
 const writeDXF = require('./dxf');
+const { loadLib } = require('./load-lib');
+const { scoreDigits } = loadLib(['score'], {}, ['scoreDigits']);
 
 const overrides = {}; let out = 'lampshade-test-coupon-100x150mm';
 for (const arg of process.argv.slice(2)) {
@@ -23,19 +25,7 @@ const polys = [], circles = [], lines = [];
 for (const p of G.holesC) polys.push({ pts: gen.fromC(p) });
 const rectP = (x, y, w, h) => ({ pts: [[x, y], [x + w, y], [x + w, y + h], [x, y + h]] });
 const widths = [1.0, 1.5, 2.0, 2.5, 3.0, 4.0], cx = j => 12.5 + 15 * j, Y = 50;
-// 7-segment digits, scored
-const SEG = { a: [[0,0],[1,0]], b: [[1,0],[1,1]], c: [[1,1],[1,2]], d: [[0,2],[1,2]], e: [[0,1],[0,2]], f: [[0,0],[0,1]], g: [[0,1],[1,1]] };
-const DIG = { 0:'abcdef', 1:'bc', 2:'abged', 3:'abgcd', 4:'fgbc', 5:'afgcd', 6:'afgedc', 7:'abc', 8:'abcdefg', 9:'abcdfg' };
-function label(txt, x, y, hgt) {
-  const s = hgt / 2, dw = s, gp = s * 0.6, dot = s * 0.5; let w = 0;
-  for (const ch of txt) w += ch === '.' ? dot : dw + gp; w -= gp;
-  let px = x - w / 2;
-  for (const ch of txt) {
-    if (ch === '.') { lines.push({ a: [px + dot * 0.1, y + hgt], b: [px + dot * 0.4, y + hgt] }); px += dot; continue; }
-    for (const sg of DIG[ch]) { const [[a, b], [c, d]] = SEG[sg]; lines.push({ a: [px + a * dw, y + b * s], b: [px + c * dw, y + d * s] }); }
-    px += dw + gp;
-  }
-}
+const label = (txt, x, y, hgt) => lines.push(...scoreDigits(txt, x, y, hgt)); // 7-segment digits, scored
 widths.forEach((w, j) => {
   const x = cx(j);
   label(w.toFixed(1), x, Y + 51.5, 3);

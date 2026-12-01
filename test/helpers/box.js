@@ -1,4 +1,4 @@
-// Loads the box generator libraries in Node for tests and tools.
+// Loads the box generator libraries for tests (see tools/load-box.js for the full set).
 const { loadLib, readDefaults } = require('../../tools/load-lib');
 const FILES = ['core', 'plants', 'pattern', 'dxf', 'stl', 'box', 'hardware'];
 const NAMES = ['BOX_DEFAULTS', 'boxDims', 'fingerSegments', 'carcassParts', 'kerfed', 'area', 'meshStats'];
