@@ -879,6 +879,20 @@ function applyProject(j){
   return j.name||'';
 }
 
+// the shade as a strip for buildPattern: joint strips at every panel boundary (the expression j*W/k
+// is kept exactly, so the cut files stay identical)
+function lampLayout(){
+  const W=circ(), H=P.height, k=P.panels, xs=[];
+  for(let j=0;j<=k;j++) xs.push(j*W/k);
+  return {W,H,y0:P.border,y1:H-P.border,xs,seam:P.seam,ys:[],ysw:0,solid:[],plants:P.plants||autoLayout()};
+}
+function generate(){
+  if(!window.ClipperLib||!window.d3) return {error:'The geometry libraries did not load. Check your connection and reload the page.'};
+  const g=buildPattern(lampLayout());
+  if(!g.error) g.crossings=jointCrossings(g.plants);
+  return g;
+}
+
 /* ---------- flat preview & export ---------- */
 // Every join overlaps: each panel carries a full-width strip at both ends,
 // and neighbouring panels are glued strip-on-strip.
@@ -922,11 +936,19 @@ function buildPanelDXF(j){
 
 let G=null;
 /* lib/pattern.js: plants + Voronoi cells + clean-up into cut paths. */
-function generate(){
+/* buildPattern(layout) works on one strip W wide and H tall that wraps at W:
+   xs: vertical joint-strip centres, ascending, xs[0]=0 ... xs[k]=W (the strip at 0 also covers W);
+   seam: their width (0 = no strips, the pattern wraps seamlessly);
+   ys: horizontal strip centres, each ysw tall (the box's lid line);
+   solid: extra [x0,y0,x1,y1] rectangles kept solid (hardware windows);
+   plants: the plant records. Cells end in a straight edge beside every strip. */
+function buildPattern(layout){
   if(!window.ClipperLib||!window.d3) return {error:'The geometry libraries did not load. Check your connection and reload the page.'};
   const CT=ClipperLib.ClipType;
   const rng=mulberry(P.seed);
-  const W=circ(), H=P.height, y0=P.border, y1=H-P.border, innerH=y1-y0;
+  const {W,H,y0,y1}=layout, innerH=y1-y0, seam=layout.seam||0, xsB=layout.xs||[0,W];
+  const ys=layout.ys||[], ysw=layout.ysw||0, solid=layout.solid||[];
+  if(!(seam>0)&&ys.length) return {error:'Horizontal strips need joint strips (seam > 0).'};
   if(innerH<10) return {error:'The solid bands leave no room for a pattern. Reduce the band or increase the height.'};
   const near=Math.min(P.near,P.bg), bg=P.bg;
 
@@ -954,7 +976,7 @@ function generate(){
       for(const sh of shifts) arr.push(toC(lines[li].pts.map(p=>[p[0]+sh,p[1]])));
     }
   }
-  const plants=P.plants||autoLayout();
+  const plants=layout.plants||[];
   for(const pl of plants){
     const sh=plantShape(pl); if(!sh.seg.length) continue;
     const x=((pl.x%W)+W)%W;
@@ -1015,12 +1037,16 @@ function generate(){
         if(r.length>=3) cellsC.push(toC(r));
       }
     }
-    if(P.seam>0){
-      const k=P.panels, hw=P.seam/2;
-      for(let j=0;j<k;j++){
-        const lo=j*W/k+hw, hi=(j+1)*W/k-hw; if(hi-lo<P.web*2) continue;
-        const sub=sites.filter(([x])=>x>lo&&x<hi);
-        voronoiCells(sub,[lo,y0,hi,y1],sub.length,false);
+    if(seam>0){
+      const hw=seam/2, bands=[];
+      let ya=y0; for(const yc of ys.slice().sort((a,b)=>a-b)){bands.push([ya,yc-ysw/2]); ya=yc+ysw/2;} bands.push([ya,y1]);
+      for(let j=0;j<xsB.length-1;j++){
+        const lo=xsB[j]+hw, hi=xsB[j+1]-hw; if(hi-lo<P.web*2) continue;
+        for(const [ba,bb] of bands){
+          if(bb-ba<P.web*2) continue;
+          const sub=sites.filter(([x,y])=>x>lo&&x<hi&&(bands.length===1||(y>ba&&y<bb)));
+          voronoiCells(sub,[lo,ba,hi,bb],sub.length,false);
+        }
       }
     }else if(sites.length){
       voronoiCells(sites.concat(sites.map(([x,y])=>[x-W,y]),sites.map(([x,y])=>[x+W,y])),[-W,y0,2*W,y1],sites.length,true);
@@ -1041,20 +1067,29 @@ function generate(){
   if(P.style==='silhouette') holesC=free.concat(opening(boolOp(touch,tree,CT.ctDifference)));
   else if(P.style==='glowlace') holesC=free.concat(opening(boolOp(touch,offsetC(tree,P.web),CT.ctDifference)),treeIn);
   else holesC=treeIn;
-  // solid vertical strips centred on every seam (panel joins and the wrap-around join)
-  if(P.seam>0){
-    const strips=[], hw=P.seam/2;
-    for(let j=0;j<P.panels;j++){const x=j*W/P.panels; strips.push(...rectC(x-hw,-1,x+hw,H+1));}
-    strips.push(...rectC(W-hw,-1,W+1,H+1));
-    const xs=strips.map(r=>[r[0].X,r[1].X]), hit=[], keep=[];
-    for(const h of holesC){const b=ClipperLib.Clipper.GetBounds([h]); (xs.some(([l,r])=>b.left<r&&b.right>l)?hit:keep).push(h);}
+  // solid vertical strips centred on every seam (panel joins and the wrap-around join),
+  // horizontal strips across the whole width, and solid windows
+  if(seam>0||solid.length){
+    const strips=[], hw=seam/2;
+    if(seam>0){
+      for(let j=0;j<xsB.length-1;j++){const x=xsB[j]; strips.push(...rectC(x-hw,-1,x+hw,H+1));}
+      strips.push(...rectC(W-hw,-1,W+1,H+1));
+      for(const yc of ys) strips.push(...rectC(-1,yc-ysw/2,W+1,yc+ysw/2));
+    }
+    for(const [a,b,c,d] of solid) strips.push(...rectC(a,b,c,d));
+    const xs=strips.map(r=>[r[0].X,r[1].X,r[0].Y,r[2].Y]), hit=[], keep=[];
+    for(const h of holesC){const b=ClipperLib.Clipper.GetBounds([h]); (xs.some(([l,r,t,bt])=>b.left<r&&b.right>l&&b.top<bt&&b.bottom>t)?hit:keep).push(h);}
     // holes with inner rings stay grouped by running the difference on all touching paths at once
-    holesC=keep.concat(offsetC(offsetC(boolOp(hit,strips,CT.ctDifference),-m),m));
+    let cut=offsetC(offsetC(boolOp(hit,strips,CT.ctDifference),-m),m);
+    // the opening's rounding can creep a hair back over a strip; box strips and windows must stay
+    // exactly clear (only then, so lampshade files stay as they were)
+    if(ys.length||solid.length) cut=boolOp(cut,strips,CT.ctDifference);
+    holesC=keep.concat(cut);
   }
   const minA=4*CS*CS;
   holesC=holesC.filter(p=>Math.abs(ClipperLib.Clipper.Area(p))>=minA);
   let net=0; for(const p of holesC) net+=ClipperLib.Clipper.Area(p);
-  return {W,H,y0,y1,holesC,holes:holesC.map(fromC),skipped,openPct:100*Math.abs(net)/(CS*CS)/(W*H),plants,crossings:jointCrossings(plants)};
+  return {W,H,y0,y1,holesC,holes:holesC.map(fromC),skipped,openPct:100*Math.abs(net)/(CS*CS)/(W*H),plants};
 }
 /* lib/dxf.js: minimal R12 DXF writer. */
 // Minimal R12 ASCII DXF writer (mm). Closed POLYLINEs, CIRCLEs and LINEs on layers CUT and SCORE.

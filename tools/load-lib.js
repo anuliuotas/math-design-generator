@@ -1,13 +1,14 @@
 // Evaluates lib/*.js files in Node, in one shared scope, the same way the built pages inline them.
-// loadLib(files, P, names) -> { ...named functions/values, setG(g) }
+// loadLib(files, P, names, extra) -> { ...named functions/values, getG(), setG(g) }
+// extra: more source appended after the files (tests use it to define frame()).
 // The lib files read P, G, ClipperLib, d3 and window as free variables.
 const fs = require('fs');
 const path = require('path');
 const { Delaunay } = require('d3-delaunay');
 const ClipperLib = require('clipper-lib');
 
-function loadLib(files, P, names) {
-  const src = files.map(f => fs.readFileSync(path.join(__dirname, '..', 'lib', f + '.js'), 'utf8')).join('\n');
+function loadLib(files, P, names, extra = '') {
+  const src = files.map(f => fs.readFileSync(path.join(__dirname, '..', 'lib', f + '.js'), 'utf8')).join('\n') + '\n' + extra;
   const window = { ClipperLib, d3: { Delaunay } };
   const d3 = window.d3;
   const $ = () => ({ setAttribute() {}, innerHTML: '', textContent: '' });
