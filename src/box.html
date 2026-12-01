@@ -852,7 +852,8 @@ function schedule(){clearTimeout(timer); $('#status').textContent='Building patt
 function update(){
   let g;
   try{ g=buildBox(); }catch(err){ g={error:'Could not build this pattern. Try different settings.'}; console.error(err); }
-  if(!g||g.error){$('#warn').textContent=g?g.error:''; if($('#status').textContent==='Building pattern…') status(''); return;}
+  // no stale files: until the settings build again, nothing can be saved
+  if(!g||g.error){G=null; $('#warn').textContent=g?g.error:''; if($('#status').textContent==='Building pattern…') status(''); return;}
   if($('#status').textContent==='Building pattern…') status('');
   G=g; renderFlat(); renderTop(); renderOverlay(); renderStats(); renderList(); renderZoom(); makeTextures(); dirty=true;
 }

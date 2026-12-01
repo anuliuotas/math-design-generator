@@ -1140,7 +1140,8 @@ function carcassParts(p=P){
   const d=boxDims(p), {L,D,H,hb,hl,ply}=d, parts=[];
   // slots for the printed parts' tabs (tab size plus the print clearance all round)
   const slots={};
-  if(typeof hardwareTabs==='function'&&!hwSpec(p).error){
+  if(typeof hardwareTabs==='function'){
+    const err=hwSpec(p).error; if(err) throw new Error(err);
     const c=p.clearance;
     for(const t of hardwareTabs(p)){const [x0,y0,x1,y1]=t.rect;
       (slots[t.part]=slots[t.part]||[]).push([[x0-c,y0-c],[x1+c,y0-c],[x1+c,y1+c],[x0-c,y1+c]]);}
@@ -1517,10 +1518,13 @@ function veneerDrawing(base){
   return sheetDrawing(L,(it,oy,polys,lines)=>{
     const f=L.faces.find(f=>f.id===it.id), tr=placePt({...it,y:it.y+oy},f.w);
     for(const ring of facePolys(f,base)) polys.push({pts:ring.map(tr)});
-    // label (face number) in the bottom band, grain arrow in the middle of the base veneer only
-    const c=tr([f.w/2,f.h-Math.min(P.border,f.h/4)+0.6]);
-    lines.push(...scoreDigits(String(f.n),c[0],c[1]-1.6,Math.min(3,P.border*0.5)));
-    if(base) for(const {a,b} of grainArrow(f)) lines.push({a:tr(a),b:tr(b)});
+    // face number and grain arrow only on the base veneer, which ends up hidden; the cut veneer is the
+    // show face and gets no marks (its faces match the base pieces' positions on the sheet)
+    if(base){
+      const c=tr([f.w/2,f.h-Math.min(P.border,f.h/4)+0.6]);
+      lines.push(...scoreDigits(String(f.n),c[0],c[1]-1.6,Math.min(3,P.border*0.5)));
+      for(const {a,b} of grainArrow(f)) lines.push({a:tr(a),b:tr(b)});
+    }
   });
 }
 function svgOf(dr,title){
@@ -1578,6 +1582,7 @@ function boxWarnings(g=G){
   const w=[];
   if(P.lidH<15||P.lidH>20) w.push(`The lid is ${P.lidH} mm tall; 15 to 20 mm is recommended.`);
   if(P.web<2) w.push('Wood under 2 mm between cells may snap where it runs across the grain.');
+  if(P.printer==='fdm') w.push('The hinges print upright as one piece; on FDM the flat knuckle ends can sag and fuse. Print the test hinges first and pick the clearance that turns freely.');
   if(g&&g.openPct>60) w.push('Over 60% open area makes the veneer delicate to handle. Try thicker wood between cells.');
   if(g&&g.crossings&&g.crossings.length) w.push(`${g.crossings.length===1?'One tree runs':g.crossings.length+' trees run'} into a corner strip (marked ⚠). The strip stays solid wood, so it cuts through the tree.`);
   if(P.twig<3&&(P.plants||[]).some(p=>p.kind==='fern'&&FINE_FERNS.includes(p.type))) w.push('Maidenhair and bracken leaflets are fine; a twig width of 3 mm or more cuts them more reliably.');
@@ -1611,8 +1616,11 @@ function buildCoupon(p=P){
   });
   const s=hwSpec(p), SY=3+2*(PH+3);
   polys.push({pts:rectPts(3,SY,60,20)});
+  const slots=[];
   [-0.1,0,0.1,0.2,0.3].forEach((dc,i)=>{
-    const c=Math.max(0,p.clearance+dc), cx=10+i*11.5, w=s.tabW+2*c, h=s.tabH+2*c;
+    // like the box's slots: tab + clearance all round, shrunk by the kerf so it cuts to that size
+    const c=Math.max(0,p.clearance+dc), cx=10+i*11.5, w=s.tabW+2*c-p.kerf, h=s.tabH+2*c-p.kerf;
+    slots.push([w,h]);
     polys.push({pts:rectPts(cx-w/2,SY+4,w,h)});
     lines.push(...scoreDigits(String(i+1),cx,SY+12,4));
   });
@@ -1639,7 +1647,7 @@ function buildCoupon(p=P){
     for(const t of mesh) all.push(t.map(([px,py,pz])=>[px-b.min[0]+x,py-b.min[1],pz-b.min[2]]));
     x+=b.max[0]-b.min[0]+6;
   });
-  return {dxf,svg,stl:stlBinary(all,'gift box test hinges'),clearances,width,height};
+  return {dxf,svg,stl:stlBinary(all,'gift box test hinges'),clearances,slots,width,height};
 }
 /* lib/files.js (page only): saving files, ZIP. Reads downloads, status from the page. */
 async function saveFile(filename,data,type){
@@ -2185,7 +2193,8 @@ function schedule(){clearTimeout(timer); $('#status').textContent='Building patt
 function update(){
   let g;
   try{ g=buildBox(); }catch(err){ g={error:'Could not build this pattern. Try different settings.'}; console.error(err); }
-  if(!g||g.error){$('#warn').textContent=g?g.error:''; if($('#status').textContent==='Building pattern…') status(''); return;}
+  // no stale files: until the settings build again, nothing can be saved
+  if(!g||g.error){G=null; $('#warn').textContent=g?g.error:''; if($('#status').textContent==='Building pattern…') status(''); return;}
   if($('#status').textContent==='Building pattern…') status('');
   G=g; renderFlat(); renderTop(); renderOverlay(); renderStats(); renderList(); renderZoom(); makeTextures(); dirty=true;
 }

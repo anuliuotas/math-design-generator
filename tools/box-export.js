@@ -23,6 +23,8 @@ try {
     const W0 = () => B.boxDims(P).W;
     name = B.applyBoxProject(JSON.parse(fs.readFileSync(project, 'utf8'))) || name;
     const before = W0(); Object.assign(P, overrides);
+    // printer=fdm without a clearance means the FDM clearance, not the project's
+    if (overrides.printer && overrides.clearance === undefined) P.clearance = B.PRINT_CLEARANCE[P.printer] || P.clearance;
     const f = W0() / before; for (const pl of P.plants) pl.x *= f; // positions follow the strip if the size changes
   } else P.plants = B.boxAutoLayout(P.seed);
 } catch (e) { console.error(e.message); process.exit(1); }
