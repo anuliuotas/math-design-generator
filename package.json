@@ -1,14 +1,16 @@
 {
-  "name": "lampshade-generator",
+  "name": "veneer-generators",
   "version": "1.0.0",
-  "description": "Laser-cut veneer lampshade: L-system trees and ferns in a Voronoi field",
+  "description": "Laser-cut veneer lampshade and gift box: L-system trees and ferns in a Voronoi field",
   "private": true,
   "scripts": {
     "test": "node --test \"test/*.test.js\"",
     "build": "node tools/build.js",
     "check": "node tools/check-lampshade.js",
     "export": "node tools/export.js",
-    "coupon": "node tools/coupon.js"
+    "coupon": "node tools/coupon.js",
+    "box": "node tools/box-export.js",
+    "box-coupon": "node tools/box-coupon.js"
   },
   "dependencies": {
     "clipper-lib": "6.4.2",
@@ -16,5 +18,8 @@
   },
   "devDependencies": {
     "jsdom": "24.1.3"
+  },
+  "engines": {
+    "node": ">=22.12"
   }
 }

@@ -1,8 +1,12 @@
-# Laser-cut veneer lampshade generator
+# Laser-cut veneer generators: lampshade and gift box
 
-A generator for a cylindrical lampshade cut from wood veneer on a laser cutter. L-system trees and
-ferns sit in a field of Voronoi cells. The cut veneer is glued onto a diffuser (thin PVC sheet or
-light cloth), so the cutouts glow bright and the thin veneer glows warm amber.
+Two generators that share one pattern engine: L-system trees, ferns and bushes in a field of Voronoi
+cells, cut from wood veneer on a laser cutter.
+
+- **Lampshade** (`index.html`): a cylindrical shade. The cut veneer is glued onto a diffuser (thin PVC
+  sheet or light cloth), so the cutouts glow bright and the thin veneer glows warm amber.
+- **Gift box** (`box.html`): a finger-jointed plywood jewellery box with a tray lid, 3D-printed hinges
+  and latch, and two layers of veneer outside (see "Gift box" below).
 
 ## The physical build (the reason for most design rules)
 
@@ -21,30 +25,54 @@ light cloth), so the cutouts glow bright and the thin veneer glows warm amber.
   strip-on-strip. No butt joints.
 - Never laser-cut PVC (it releases chlorine gas). The PVC or cloth is cut by hand.
 
-## Files
+## Files and build
 
-- `index.html`: the whole interactive generator, a single self-contained page (published as a
-  claude.ai artifact). Libraries: d3 7.8.5 (cdnjs) for Voronoi, clipper-lib 6.4.2 (jsDelivr) for
-  polygon booleans and offsets.
-- `tools/load-generator.js`: evaluates the generator section of `index.html` in Node, so the page
-  and the CLI share one implementation. It slices the script from `function mulberry` to
-  `/* ---------- lamp textures`. Keep those two markers if you edit the page.
-- `tools/export.js`: full shade cut file as SVG and DXF, plus the project JSON that was cut; with
-  more than one panel also one DXF per panel (`-panel1of3.dxf`, ... from `buildPanelDXF(j)`).
-- `tools/coupon.js`: 100 x 150 mm test coupon as SVG and DXF.
-- `tools/dxf.js`: re-exports `writeDXF` from the page (minimal R12 writer: mm, layers CUT and SCORE,
-  y flipped for CAD). The page's `buildDXF()` lays out the panels; "Save DXF" and the CLI share it.
+**Edit `src/` and `lib/`, then run `npm run build`. Never edit `index.html` or `box.html` by hand:**
+they are generated (a comment at the top says so) and committed, so they can be opened or published
+as claude.ai artifacts straight away. `npm test` checks they are up to date.
+
+- `lib/*.js`: plain script fragments that share one scope (not ES modules). They read `P`, `G`,
+  `ClipperLib`, `d3` and app functions such as `frame()` as free variables.
+  - shared: `core.js` (mulberry, geometry and Clipper helpers), `plants.js` (tree/fern/bush growth,
+    `normPlant`, `plantShape`, `plantBox`), `pattern.js` (`buildPattern(layout)`), `dxf.js`
+    (`writeDXF`), `score.js` (7-segment score digits), `files.js` (page only: `saveFile`, `makeZip`,
+    `pngDpi`).
+  - lampshade: `lampshade.js` (`circ`, `frame`, `autoLayout`, `lampLayout`, `generate`, projects, panels,
+    SVG/DXF).
+  - box: `stl.js` (meshes, binary STL), `box.js` (`BOX_DEFAULTS`, `boxDims`, `faceRanges`, finger-jointed
+    `carcassParts`, `kerfed`), `hardware.js` (`hwSpec`, hinge/latch/corner meshes, tabs), `boxpattern.js`
+    (`frame`, `boxLayout`, `boxAutoLayout`, `buildBox`, `faces`), `nest.js` (`shelfPack`, `grainRot`),
+    `boxexport.js` (cut files, STL, projects, warnings), `boxcoupon.js` (`buildCoupon`).
+- `src/lampshade.html`, `src/box.html`: the pages, with `/*@include NAME*/` lines where lib files go.
+- `tools/build.js`: builds the pages (`--check`: exit 1 if a built page is stale).
+- `tools/load-lib.js`: `loadLib(files, P, names)` evaluates lib files in Node, the same way the pages
+  inline them. `tools/load-generator.js` (lampshade, defaults from `src/lampshade.html`) and
+  `tools/load-box.js` (box, defaults from `BOX_DEFAULTS` in `lib/box.js`) build on it.
+- `tools/export.js`, `tools/coupon.js`, `tools/dxf.js`: lampshade CLI (as before).
+- `tools/box-export.js`, `tools/box-coupon.js`: box CLI.
+- `tools/check-lampshade.js`: regression check. Six lampshade configurations must produce exactly the
+  SVG/DXF/project hashes in `test/golden/lampshade.json`. Run it after any change to `lib/`; rewrite
+  the golden file (`--update`) only when a lampshade change is intended.
+- `test/*.test.js` (`npm test`, node:test): pattern, STL, carcass (every point of the plywood shell
+  belongs to exactly one part), hardware, box pattern, exports, coupon, and both pages loaded in jsdom.
 
 ## Commands
 
+Needs Node 22.12 or newer (d3-delaunay is ESM-only and the tools `require()` it).
+
 ```
 npm install
+npm run build                 # after editing src/ or lib/
+npm test                      # all tests; npm run check: lampshade regression only
 node tools/export.js diameter=401 thick=1.25 panels=3 seam=10 shape=mixed seed=2026
 node tools/export.js --project=my-shade.json
 node tools/coupon.js
+node tools/box-export.js length=200 depth=140 height=90 lidH=18 ply=3 printer=sla seed=2026
+node tools/box-export.js --project=my-box.json
+node tools/box-coupon.js ply=3 kerf=0.1 printer=fdm
 ```
 
-Any key of the `P` defaults object in `index.html` can be passed as `key=value`; `--out=name` sets
+Any key of the `P` defaults object in `src/lampshade.html` (lampshade) or `BOX_DEFAULTS` in `lib/box.js` (box) can be passed as `key=value`; `--out=name` sets
 the file name. `--project=file.json` cuts a project saved from the page (settings given as `key=value`
 still apply on top; an overridden diameter or thickness rescales plant positions). Without it, a random layout is
 made from `seed`, `trees`, `ferns` and the plant defaults. To view the interactive page, open
@@ -85,7 +113,13 @@ The preview's spin can be stopped (remembered per browser; off by default with r
 optional red cut lines; Ctrl+wheel or pinch zooms around the cursor, drag or scroll pans,
 keys + - 0 (fit) 1 (actual size, 96 px = 25.4 mm). It re-renders whenever the pattern rebuilds.
 
-## How the pattern is built (generate() in index.html)
+## How the pattern is built (buildPattern() in lib/pattern.js)
+
+`buildPattern(layout)` works on one strip `W` wide and `H` tall that wraps at `W`: `xs` are the
+vertical joint-strip centres (`xs[0]=0 ... xs[k]=W`), `seam` their width (0 = seamless wrap), `ys`
+horizontal strips `ysw` tall, `solid` extra rectangles kept solid, `plants` the plant records. The
+lampshade's `lampLayout()` passes `j*W/k` strips (the expression is kept exactly so files stay
+identical); the box passes its four uneven corners, the lid line and the hardware windows.
 
 1. **Trees**: L-systems with seven types in `TREE_TYPES`: upright, leaning, bushy, spreading,
    weeping (willow-style: rising leader, arching limbs, hanging strands), conifer (tiered,
@@ -174,5 +208,52 @@ area under about 60%, panel width must fit the laser bed (at 40 cm diameter use 
   them right. claude.ai downloads only allow common file types, so a plain DXF save there falls
   back to a ZIP holding the DXF. PNG export is page only (Node has no canvas).
 - Generation takes about 1-3 s with many plants or at 6-7 growth steps (Clipper offsets dominate).
-- A cleaner structure would move the generator into its own module imported by both the page and
-  the tools, instead of slicing the HTML.
+- Gift box: nothing has been cut or printed yet. Cut and print the box test pieces first; the hinge
+  geometry (knuckle radius, stop ear at 105°) and the latch flex are untested in real material.
+
+## Gift box (box.html)
+
+### The physical build
+- A **box tray** (four walls and a bottom inside them) and a **lid tray** (four walls and a top inside
+  them), laser-cut plywood with finger joints, same footprint. `length` x `depth` x `height` is the
+  outside of the closed plywood box; `lidH` is the lid tray's height (15-20 mm recommended, warned
+  outside). Joint rules: the 3D corner cubes belong to the left/right walls; along every edge the first
+  panel owns the even finger segments (front/back over sides, walls over bottom/top); finger count is
+  the nearest odd number to edge/finger, at least 3. Parts are offset by `kerf/2` (holes shrink).
+- **Veneer**: two layers on each of nine faces (four box walls, four lid walls, lid top): a plain base
+  veneer, then the cut veneer in a contrasting colour, so cut-outs show the base colour. `veneer` is one
+  layer; `t2 = 2 x veneer`. Front/back pieces are `Lf = length + 2 t2` wide and cover the edges of the
+  side pieces; the lid top is `(length + 2 t2) x (depth + 2 t2)`. The lid is flush with the box.
+- **Wall pattern**: one strip `W = 2 Lf + 2 depth` wide and `height` tall, in the order front, right,
+  back, left from the front-left corner; plant `x` is mm along it. Corners are vertical joint strips
+  (`corner` wide), the lid line is a horizontal strip `2 x split` tall at `y = lidH`; plants grow once
+  across it, so trees reach up into the lid. The lid top is cells only (`topLayout()`).
+- **Printed parts** (STL, print orientation: x out of the box, y up, z along the hinge axis), all from
+  `hwSpec()`: two print-in-place knuckle hinges on the back at `Lf/5` and `4 Lf/5` (5 knuckles,
+  30 mm long, integral pin r 1.4, bore pin + clearance, a stop ear that meets the other leaf at
+  ~105°); a latch (flexing tongue with a lip on the lid, a ridge on the box, tongue 0.9 mm SLA /
+  1.6 mm FDM) at the front centre; four **corner locators** (L, 10 mm legs) glued in the box's inner
+  corners, standing 4 mm above the rim and set in by the clearance above it so the lid drops over them
+  (they replace a plywood liner, which would have had zero clearance). Every part has tabs (5 x 3 mm,
+  `ply` deep) that glue into slots cut through the plywood (tab + clearance all round); the veneer has
+  a window at each mount, so parts sit on the plywood. `clearance`: SLA 0.2, FDM 0.35 by default.
+- **Sheets**: parts are shelf-packed on `sheetW x sheetH` sheets, stacked 10 mm apart. Veneer faces are
+  turned so their grain follows the sheet's (`sheetGrain`: grain along the sheet's long or short side);
+  a face that cannot fit with its grain right is an error naming it.
+- **Test pieces** (`tools/box-coupon.js`, page "Test pieces"): finger-joint pairs at kerf -0.05/+0/+0.05,
+  tab slots at clearance -0.1..+0.3 (scored 1-5), a veneer window, and three test hinges at clearance
+  -0.1/0/+0.1 marked with 1-3 dots.
+
+### Outputs
+`name-plywood.dxf/.svg`, `name-veneer.dxf/.svg` (cut veneer, faces numbered in their bottom band),
+`name-base.dxf` (base veneer with windows and grain arrows), `name-faceN-ID.dxf`, `name-hinge.stl`,
+`name-latch-hook.stl`, `name-latch-catch.stl`, `name-corner.stl`, `name-parts.stl` (everything for one
+box) and the project `name.json` (`{app:'veneer-box', version:1, name, units:'mm', settings, plants}`).
+Lampshade and box projects refuse each other with a message naming the right page or tool.
+
+### The page
+Same editor as the lampshade (plant list, drag along the unrolled walls, undo/redo, autosave under
+`veneer-box-project`), a rotating 3D preview with an "Open lid" button (canvas 2D, orthographic,
+face textures in the chosen veneer colours), the lid top, a large view (walls, veneer as cut, plywood
+as cut), and save buttons for every output (several files go into one ZIP). Changing length, depth or
+veneer scales plant positions with the strip.
