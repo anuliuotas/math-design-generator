@@ -38,3 +38,15 @@ test('opening a lampshade project explains where it belongs', async (t) => {
   await new Promise(r => setTimeout(r, 300));
   assert.match(document.querySelector('#status').textContent, /lampshade page/);
 });
+
+test('the 3D preview draws the faces and the lid opens', async (t) => {
+  const { window, document, errors } = await loadPage('box.html');
+  t.after(() => window.close());
+  await new Promise(r => setTimeout(r, 200)); // a few animation frames
+  const counts = document.querySelector('#boxcv').__ctx.__counts;
+  assert.ok(counts.setTransform >= 6, `setTransform called ${counts.setTransform} times`);
+  document.querySelector('#lidBtn').click();
+  assert.strictEqual(document.querySelector('#lidBtn').getAttribute('aria-pressed'), 'true');
+  await new Promise(r => setTimeout(r, 200));
+  assert.deepStrictEqual(errors, []);
+});
