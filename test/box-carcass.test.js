@@ -18,6 +18,13 @@ function covers(part, p, ply) {
   return pip(q, part.outline) && !part.holes.some(h => pip(q, h));
 }
 
+function inHole(part, p, ply) {
+  const d = [p[0] - part.place.o[0], p[1] - part.place.o[1], p[2] - part.place.o[2]];
+  const t = dot(d, part.place.n); if (t < 0 || t > ply) return false;
+  const q = [dot(d, part.place.u), dot(d, part.place.v)];
+  return part.holes.some(h => pip(q, h));
+}
+
 // samples the shell of both trays and checks every point belongs to exactly one part
 function checkShell(over, step) {
   const { P, carcassParts, boxDims } = loadBox(Object.assign({ kerf: 0 }, over));
@@ -30,6 +37,8 @@ function checkShell(over, step) {
         const shell = x < ply || x > d.L - ply || y < ply || y > d.D - ply || (!lid && z < ply) || (lid && z > d.H - ply);
         if (!shell) continue;
         const hit = parts.filter(pt => covers(pt, [x, y, z], ply));
+        // slots for the printed parts' tabs are meant to be empty
+        if (hit.length === 0 && parts.some(pt => inHole(pt, [x, y, z], ply))) continue;
         if (hit.length !== 1) assert.fail(`point ${[x, y, z].map(v => v.toFixed(2))} covered by ${hit.length} parts: ${hit.map(h => h.id)}`);
         n++;
       }

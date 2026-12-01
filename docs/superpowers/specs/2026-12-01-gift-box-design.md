@@ -164,10 +164,11 @@ the pattern settings from the lampshade (`border`, `corner` strip width instead 
   on all sides (owner's decision) and the closed box reads as one block. The hinge axis, hinge
   leaves and the latch reach are measured from the veneered faces. Opening is by the latch (the
   hook doubles as the grip; no finger notch).
-- **Locating lip** (my call). Thin plywood liner strips glued inside the box walls stand about
-  4 mm above the box rim; the lid drops over them, which keeps it square and closes the gap
-  against dust. Liner thickness is `ply`; the lid's inside clears the lip by a small gap
-  (builder's call). The liner corners do not need finger joints (butt-glued).
+- **Locating corners** (builder change, replaces the plywood liner). A plywood liner glued inside
+  the box walls would lie in exactly the plane of the lid's inner wall faces, so the lid would fit
+  with zero clearance and stick. Instead four **printed L-shaped corner locators** (legs 10 mm,
+  3 mm thick) glue into the box's inner corners and stand 4 mm above the rim; the part above the rim
+  is set in by the print clearance, so the lid drops over them and stays square.
 - **Hinge and latch mounting.** The two hinges span the lid line on the back (one leaf on the box's
   back wall, one on the lid's back wall), each about 1/5 of the length in from the ends; the latch
   spans the lid line at the centre of the front. Each printed part is glued to the
