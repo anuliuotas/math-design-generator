@@ -4,11 +4,17 @@
   "description": "Laser-cut veneer lampshade: L-system trees and ferns in a Voronoi field",
   "private": true,
   "scripts": {
+    "test": "node --test test/",
+    "build": "node tools/build.js",
+    "check": "node tools/check-lampshade.js",
     "export": "node tools/export.js",
     "coupon": "node tools/coupon.js"
   },
   "dependencies": {
     "clipper-lib": "6.4.2",
     "d3-delaunay": "6.0.4"
+  },
+  "devDependencies": {
+    "jsdom": "24.1.3"
   }
 }
