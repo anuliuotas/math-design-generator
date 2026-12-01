@@ -37,6 +37,7 @@ async function loadPage(htmlPath, { beforeScripts } = {}) {
     virtualConsole: vc,
     beforeParse(window) {
       window.ClipperLib = ClipperLib;
+      window.TextEncoder = TextEncoder; // jsdom lacks it, every browser has it
       window.d3 = { Delaunay };
       const ctxs = [];
       window.__ctxs = ctxs;

@@ -760,12 +760,7 @@ async function panelPNG(j,dpi){
   c.fillStyle='#000'; c.fill(path,'evenodd');
   c.lineWidth=Math.max(0.2,1/s); c.strokeStyle='#000'; c.strokeRect(c.lineWidth/2,c.lineWidth/2,w-c.lineWidth,H-c.lineWidth);
   const blob=await new Promise(r=>cv.toBlob(r,'image/png')); if(!blob) throw new Error('the panel is too large for a PNG at '+dpi+' dpi');
-  const png=new Uint8Array(await blob.arrayBuffer()), ppm=Math.round(dpi/0.0254);
-  const chunk=new Uint8Array(21), v=new DataView(chunk.buffer);
-  v.setUint32(0,9); chunk.set([112,72,89,115],4); v.setUint32(8,ppm); v.setUint32(12,ppm); chunk[16]=1;
-  v.setUint32(17,crc32(chunk.subarray(4,17)));
-  const out=new Uint8Array(png.length+21); out.set(png.subarray(0,33)); out.set(chunk,33); out.set(png.subarray(33),54); // after IHDR
-  return out;
+  return pngDpi(new Uint8Array(await blob.arrayBuffer()),dpi);
 }
 const panelName=(j,ext)=>`${fileBase()}-D${P.diameter}-H${P.height}-${P.style}-panel${j+1}of${P.panels}.${ext}`;
 async function savePanels(ext,make){

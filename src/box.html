@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Branch & cell gift box</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,750&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/clipper-lib@6.4.2/clipper.js"></script>
+<style>
+:root{
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  --bg:#e5e7ea; --panel:#f3f4f5; --ink:#1f2329; --muted:#59616c; --line:#cdd2d8;
+  --wood:#8a5a32; --stage:#262a31; --sheet-wood:#c39a6b; --sheet-hole:#f2f0ea;
+  --font:"Bricolage Grotesque", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#191c21; --panel:#22262d; --ink:#e9e6e0; --muted:#9aa1ab; --line:#363c45;
+    --wood:#c8915c; --stage:#101317; --sheet-wood:#a97c4f; --sheet-hole:#e9e5da;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#191c21; --panel:#22262d; --ink:#e9e6e0; --muted:#9aa1ab; --line:#363c45;
+  --wood:#c8915c; --stage:#101317; --sheet-wood:#a97c4f; --sheet-hole:#e9e5da;
+}
+*,*::before,*::after{box-sizing:inherit}
+[hidden]{display:none!important}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.5}
+.wrap{max-width:1240px;margin:0 auto;padding:28px 20px 48px}
+header{margin-bottom:20px;max-width:62ch}
+h1{font-size:clamp(28px,4.4vw,46px);font-weight:750;letter-spacing:-.02em;line-height:1.05;margin:0 0 10px}
+header p{margin:0;color:var(--muted)}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:20px;align-items:start}
+@media (max-width:880px){.layout{grid-template-columns:1fr}}
+.stage{position:relative;background:var(--stage);border-radius:18px;overflow:hidden;height:min(64vh,560px);min-height:340px;touch-action:none;cursor:grab}
+.stage:active{cursor:grabbing}
+#lamp{width:100%;height:100%;display:block}
+.stage-bar{position:absolute;left:14px;right:14px;bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;pointer-events:none}
+.stage-bar>*{pointer-events:auto}
+.hint{color:#b8bec7;font-size:13px}
+.stage-btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.btn{font:inherit;font-size:14px;font-weight:600;border-radius:999px;padding:8px 16px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.btn:hover{border-color:var(--wood)}
+.btn.primary{background:var(--wood);border-color:var(--wood);color:#fff}
+.btn.lamp{background:#ffffff1a;color:#f4efe6;border-color:#ffffff33}
+.btn:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--wood);outline-offset:2px}
+.sheet{margin-top:16px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.sheet h2,.controls h2{font-size:15px;font-weight:600;margin:0 0 8px}
+.sheet-scroll{overflow-x:auto}
+#flat{display:block;width:100%;height:auto;min-width:520px;border-radius:4px}
+.stats{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:10px;color:var(--muted);font-size:14px}
+.stats b{color:var(--ink);font-weight:600}
+.warn{margin-top:8px;color:#b4561e;font-size:14px}
+:root[data-theme="dark"] .warn{color:#f0a36c}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .warn{color:#f0a36c}}
+.controls{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 16px 18px;position:sticky;top:calc(12px + env(safe-area-inset-top,0px))}
+@media (max-width:880px){.controls{position:static}}
+fieldset{border:0;margin:0 0 14px;padding:0 0 12px;border-bottom:1px solid var(--line);min-width:0}
+fieldset:last-of-type{border-bottom:0}
+legend{font-weight:600;font-size:15px;padding:0;margin-bottom:6px}
+.row{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 8px;margin:7px 0}
+.row>*{min-width:0}
+.row label{font-size:14px}
+.row output{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.row input[type=range]{grid-column:1 / -1;width:100%;accent-color:var(--wood);margin:0}
+select{max-width:100%;font:inherit;font-size:14px;padding:5px 8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.style-help{font-size:13px;color:var(--muted);margin:2px 0 4px}
+.seed{display:flex;gap:8px;align-items:center}
+.seed input{width:90px;font:inherit;font-size:14px;padding:5px 8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:6px}
+.dpi{font-size:14px;color:var(--muted)}
+#code{width:100%;height:160px;margin-top:10px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:8px}
+.status{font-size:13px;color:var(--muted);min-height:1.2em;margin-top:6px}
+.notes{margin-top:16px;max-width:70ch;color:var(--muted);font-size:14px}
+.notes p{margin:.4em 0}
+.sheet-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+.sheet-head h2{margin:0}
+#zoomDlg{width:min(96vw,1700px);height:92vh;max-width:none;max-height:none;padding:0;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);overflow:hidden}
+#zoomDlg[open]{display:flex;flex-direction:column}
+#zoomDlg::backdrop{background:rgba(10,12,15,.7)}
+.zoom-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.zoom-bar .check{margin:0}
+.zoom-ctl{display:flex;align-items:center;gap:6px}
+.zoom-ctl .btn{padding:6px 12px}
+#zoomPct{min-width:4.5em;text-align:center;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.zoom-hint{font-size:13px;color:var(--muted);flex:1}
+.zoom-box{flex:1;overflow:auto;background:var(--bg);cursor:grab;touch-action:pan-x pan-y}
+.zoom-box.pan{cursor:grabbing;user-select:none}
+#zoomSvg{display:block;margin:16px auto}
+#zoomSvg.lines path{stroke:#ff0000;stroke-width:1px;vector-effect:non-scaling-stroke}
+.text{width:100%;font:inherit;font-size:14px;padding:5px 8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.num{font-size:13px;color:var(--muted)}
+.num input{width:80px;font:inherit;font-size:14px;padding:3px 6px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.btn:disabled{opacity:.45;cursor:default;border-color:var(--line)}
+.plist{list-style:none;margin:6px 0 8px;padding:0;max-height:220px;overflow-y:auto;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.plist:empty::before{content:"No plants yet.";display:block;padding:8px 10px;font-size:13px;color:var(--muted)}
+.plist li+li{border-top:1px solid var(--line)}
+.pitem{display:flex;justify-content:space-between;gap:8px;width:100%;font:inherit;font-size:14px;text-align:left;padding:6px 10px;border:0;background:none;color:var(--ink);cursor:pointer}
+.pitem small{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pitem[aria-pressed="true"]{background:var(--wood);color:#fff}
+.pitem[aria-pressed="true"] small{color:#fff}
+.pitem .warn-dot{color:#b4561e}
+.pitem[aria-pressed="true"] .warn-dot{color:#fff}
+.editor{margin:10px 0 4px;padding:10px 12px;border:1px solid var(--wood);border-radius:10px}
+.ed-title{font-weight:600;font-size:14px}
+.check{display:flex;gap:6px;align-items:center;font-size:14px;margin:8px 0 2px}
+.check input{accent-color:var(--wood)}
+#flat .pl{cursor:grab}
+#flat .pl .box{fill:transparent;stroke:transparent;stroke-width:1.5px;vector-effect:non-scaling-stroke}
+#flat .pl:hover .box{stroke:var(--wood);stroke-opacity:.6}
+#flat .pl.sel .box{stroke:var(--wood);stroke-opacity:1;stroke-dasharray:5 3}
+#flat .pl.drag{cursor:grabbing}
+#flat .skel{fill:none;stroke:var(--wood);stroke-width:1px;vector-effect:non-scaling-stroke;opacity:.9}
+#top{display:block;width:100%;max-width:560px;height:auto;border-radius:4px;margin-top:6px}
+.sheet h3{font-size:14px;font-weight:600;margin:14px 0 4px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--muted);margin-top:6px}
+.swatch{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:4px;border:1px solid var(--line)}
+input[type=color]{width:44px;height:28px;padding:0 2px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.colors{display:flex;gap:14px;flex-wrap:wrap;align-items:center;font-size:14px;margin:8px 0 2px}
+.colors label{display:flex;gap:6px;align-items:center}
+.notes ol{margin:.4em 0;padding-left:1.3em}
+.notes li{margin:.2em 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Branch & cell gift box</h1>
+    <p>A jewellery box with a hinged lid, wrapped in laser-cut veneer: trees, ferns and bushes grow around the walls and up into the lid, in a field of Voronoi cells. The plywood box, the veneer and the printed hinges and latch are all made to fit each other. Place the plants, check the box from every side, then save the cut and print files.</p>
+  </header>
+
+  <div class="layout">
+    <main>
+      <div class="stage" id="stage">
+        <canvas id="boxcv" aria-label="Rotating preview of the box"></canvas>
+        <div class="stage-bar">
+          <span class="hint">Drag to turn the box</span>
+          <span class="stage-btns">
+            <button class="btn lamp" id="spinBtn" aria-pressed="true">Stop spinning</button>
+            <button class="btn lamp" id="lidBtn" aria-pressed="false">Open lid</button>
+          </span>
+        </div>
+      </div>
+
+      <section class="sheet">
+        <div class="sheet-head">
+          <h2>Walls, unrolled (front, right side, back, left side)</h2>
+          <button class="btn" id="zoomBtn">Open large view</button>
+        </div>
+        <div class="sheet-scroll"><svg id="flat" role="img" aria-label="Unrolled walls of the box"></svg></div>
+        <div class="legend">
+          <span><span class="swatch" style="background:var(--sheet-wood)"></span>Cut veneer</span>
+          <span><span class="swatch" style="background:var(--sheet-hole)"></span>Cut-out (base veneer shows)</span>
+          <span><span class="swatch" style="background:repeating-linear-gradient(45deg,var(--muted) 0 2px,transparent 2px 5px)"></span>Window for a hinge or the latch</span>
+        </div>
+        <h3>Lid top</h3>
+        <svg id="top" role="img" aria-label="Lid top"></svg>
+        <div class="stats" id="stats"></div>
+        <div class="warn" id="warn"></div>
+      </section>
+
+      <div class="notes">
+        <p>Every face gets two layers of veneer: a plain base veneer glued to the plywood, and the cut veneer on top in a contrasting colour, so the cut-outs show the base colour. Run the grain vertically on the walls; on the lid top it runs along the length. The dashed lines mark the corners and the line where the lid meets the box; the pattern carries on across both.</p>
+        <ol>
+          <li>Cut and print the test pieces first. Set the kerf, the plywood thickness and the print clearance from them.</li>
+          <li>Cut the plywood. Glue up the box and the lid as two closed trays (the box bottom and the lid top sit inside their walls).</li>
+          <li>Glue the base veneer onto each face, then the cut veneer on top (cut on cardboard, lift with transfer tape, weed, glue, peel). The front and back pieces cover the edges of the side pieces.</li>
+          <li>Glue the printed corner pieces into the box's inside corners, then the hinges and the latch into their slots, with the lid closed so everything lines up.</li>
+        </ol>
+      </div>
+    </main>
+
+    <aside class="controls" aria-label="Box settings">
+      <fieldset>
+        <legend>Project</legend>
+        <div class="row" style="grid-template-columns:1fr">
+          <label for="projName">Name</label>
+          <input id="projName" class="text" type="text" value="box" spellcheck="false">
+        </div>
+        <div class="actions">
+          <button class="btn" id="saveProj">Save project</button>
+          <button class="btn" id="openProj">Open project</button>
+          <input id="projFile" type="file" accept=".json,application/json" hidden>
+        </div>
+        <div class="actions">
+          <button class="btn" id="undoBtn" disabled>Undo</button>
+          <button class="btn" id="redoBtn" disabled>Redo</button>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Size</legend>
+        <p class="style-help">Outside of the plywood box, closed. The veneer adds about 2.4 mm to each side.</p>
+        <div id="g-size"></div>
+      </fieldset>
+      <fieldset>
+        <legend>Materials</legend>
+        <div id="g-material"></div>
+        <div class="row" style="grid-template-columns:1fr">
+          <label for="printer">Printer for the hinges and latch</label>
+          <select id="printer">
+            <option value="sla">SLA (resin)</option>
+            <option value="fdm">FDM (filament)</option>
+          </select>
+        </div>
+        <div id="g-print"></div>
+      </fieldset>
+      <fieldset>
+        <legend>Pattern</legend>
+        <div class="row" style="grid-template-columns:1fr">
+          <label for="style">Style</label>
+          <select id="style">
+            <option value="silhouette">Silhouette: solid wood plants among cells</option>
+            <option value="glowlace">Plants in lace: cut plants, wood outline, cells</option>
+            <option value="glow">Plants only: only the plants are cut</option>
+          </select>
+        </div>
+        <div id="g-pattern"></div>
+        <div class="colors">
+          <label><input type="color" id="colTop"> Cut veneer</label>
+          <label><input type="color" id="colBase"> Base veneer</label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Plants</legend>
+        <p class="style-help">Drag a plant along the unrolled walls to move it. Select one to change it.</p>
+        <ul class="plist" id="plist" aria-label="Plants"></ul>
+        <div class="actions">
+          <button class="btn" id="addTree">Add tree</button>
+          <button class="btn" id="addFern">Add fern</button>
+          <button class="btn" id="addBush">Add bush</button>
+        </div>
+        <div class="editor" id="editor" hidden>
+          <div class="ed-title" id="edTitle"></div>
+          <div class="row" style="grid-template-columns:1fr" id="edTypeRow">
+            <label for="edType" id="edTypeLabel">Type</label>
+            <select id="edType"></select>
+          </div>
+          <div class="row">
+            <label for="edX">Position along the walls</label>
+            <span class="num"><input id="edX" type="number" step="1"> mm</span>
+          </div>
+          <div id="ed-tree"></div>
+          <div id="ed-fern"></div>
+          <div id="ed-bush"></div>
+          <label class="check" id="edBloomRow"><input type="checkbox" id="edBloom"> Flowers or berries</label>
+          <label class="check"><input type="checkbox" id="edFlip"> Mirror left to right</label>
+          <div class="actions">
+            <button class="btn primary" id="edReroll">New shape</button>
+            <button class="btn" id="edDup">Duplicate</button>
+            <button class="btn" id="edDel">Delete</button>
+          </div>
+        </div>
+        <div id="g-plants"></div>
+      </fieldset>
+      <fieldset>
+        <legend>Random layout</legend>
+        <p class="style-help">Replaces all plants with a random set: trees on the front and back, ferns and bushes in between, clear of the corners and the hardware.</p>
+        <div class="row" style="grid-template-columns:1fr">
+          <label for="shape">Tree shape</label>
+          <select id="shape"><option value="mixed">Mixed: a different type for each tree</option></select>
+        </div>
+        <div class="row" style="grid-template-columns:1fr">
+          <label for="fernShape">Fern shape</label>
+          <select id="fernShape"><option value="mixed">Mixed: a different type for each fern</option></select>
+        </div>
+        <div class="row" style="grid-template-columns:1fr">
+          <label for="bushShape">Bush shape</label>
+          <select id="bushShape"><option value="mixed">Mixed: a different type for each bush</option></select>
+        </div>
+        <div id="g-random"></div>
+        <div class="actions"><button class="btn" id="fillBtn">Fill with random plants</button></div>
+      </fieldset>
+      <fieldset>
+        <legend>Cells</legend>
+        <div id="g-cells"></div>
+        <div class="row" style="grid-template-columns:1fr">
+          <label for="seed">Cell pattern seed</label>
+          <div class="seed"><input id="seed" type="number" min="1" step="1"><button class="btn" id="newSeed">New cells</button></div>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Laser sheets</legend>
+        <div id="g-sheet"></div>
+        <div class="row" style="grid-template-columns:1fr">
+          <label for="sheetGrain">Veneer grain on the sheet runs along its</label>
+          <select id="sheetGrain">
+            <option value="long">long side</option>
+            <option value="short">short side</option>
+          </select>
+        </div>
+      </fieldset>
+      <div class="actions">
+        <button class="btn primary" id="savePlyDxf">Plywood DXF</button>
+        <button class="btn" id="savePlySvg">Plywood SVG</button>
+      </div>
+      <div class="actions">
+        <button class="btn primary" id="saveVenDxf">Veneer DXF</button>
+        <button class="btn" id="saveVenSvg">Veneer SVG</button>
+        <button class="btn" id="saveBaseDxf">Base veneer DXF</button>
+      </div>
+      <div class="actions">
+        <button class="btn" id="saveFacesDxf">Faces as DXF</button>
+        <button class="btn" id="saveFacesPng">Faces as PNG</button>
+        <label class="dpi">at <select id="pngDpi"><option>150</option><option selected>300</option><option>600</option></select> dpi</label>
+      </div>
+      <div class="actions">
+        <button class="btn primary" id="saveStl">Printed parts (STL)</button>
+        <button class="btn" id="saveTest">Test pieces</button>
+      </div>
+      <div class="status" id="status" role="status"></div>
+    </aside>
+  </div>
+</div>
+
+<dialog id="zoomDlg" aria-label="Large view">
+  <div class="zoom-bar">
+    <select id="zoomView" aria-label="View">
+      <option value="walls">Walls and lid top</option>
+      <option value="veneer">Veneer as cut</option>
+      <option value="plywood">Plywood as cut</option>
+    </select>
+    <label class="check"><input type="checkbox" id="zoomLines"> Cut lines</label>
+    <span class="zoom-ctl">
+      <button class="btn" id="zoomOut" aria-label="Zoom out">−</button>
+      <output id="zoomPct">100%</output>
+      <button class="btn" id="zoomIn" aria-label="Zoom in">+</button>
+      <button class="btn" id="zoomFit">Fit</button>
+      <button class="btn" id="zoomOne" title="1 mm on the box = 1 mm on screen">Actual size</button>
+    </span>
+    <span class="zoom-hint">Drag or scroll to move · Ctrl + wheel or pinch to zoom</span>
+    <button class="btn primary" id="zoomClose">Close</button>
+  </div>
+  <div class="zoom-box" id="zoomBox"><svg id="zoomSvg" role="img" aria-label="Enlarged layout"></svg></div>
+</dialog>
+
+<script>
+(function(){
+const $ = s => document.querySelector(s);
+/*@include core*/
+/*@include plants*/
+/*@include pattern*/
+/*@include dxf*/
+/*@include score*/
+/*@include stl*/
+/*@include box*/
+/*@include hardware*/
+/*@include boxpattern*/
+/*@include nest*/
+/*@include boxexport*/
+/*@include boxcoupon*/
+/*@include files*/
+
+const P = Object.assign({}, BOX_DEFAULTS);
+let G = null, downloads = null;
+const status = t => { $('#status').textContent = t; };
+
+// [group, key, label, min, max, step, unit, holder, kind]. holder: P (box-wide) or sel() (the selected
+// plant); "random" sliders only feed the random layout.
+const sel=()=>P.plants&&P.plants[selected]||null;
+let selected=-1;
+const SLIDERS = [
+  ['g-size','length','Length',80,400,1,'mm'],
+  ['g-size','depth','Depth',40,300,1,'mm'],
+  ['g-size','height','Height',40,200,1,'mm'],
+  ['g-size','lidH','Lid height (15 to 20 mm suits most boxes)',10,40,1,'mm'],
+  ['g-material','ply','Plywood thickness (measured)',2,6,0.05,'mm'],
+  ['g-material','kerf','Laser kerf',0,0.3,0.01,'mm'],
+  ['g-material','veneer','Veneer thickness, one layer',0.3,1.5,0.05,'mm'],
+  ['g-material','finger','Finger width',6,25,1,'mm'],
+  ['g-print','clearance','Print clearance (gap in the hinge and slots)',0.05,0.6,0.01,'mm'],
+  ['g-pattern','border','Solid band top and bottom',3,15,0.5,'mm'],
+  ['g-pattern','corner','Solid strip at the corners',1,8,0.5,'mm'],
+  ['g-pattern','split','Solid band each side of the lid line',1,5,0.5,'mm'],
+  ['ed-tree','h','Height',20,200,1,'mm',sel],
+  ['ed-tree','width','Width',30,150,5,'%',sel],
+  ['ed-tree','iter','Growth steps',3,7,1,'',sel],
+  ['ed-tree','angle','Branch angle',12,40,1,'°',sel],
+  ['ed-tree','trunk','Trunk width',2,15,0.5,'mm',sel],
+  ['ed-fern','h','Height',10,150,1,'mm',sel],
+  ['ed-fern','width','Width',30,150,5,'%',sel],
+  ['ed-fern','angle','Frond spread',0,110,0.5,'°',sel],
+  ['ed-fern','fronds','Fronds',1,9,1,'',sel],
+  ['ed-fern','detail','Leaf divisions',1,2,1,'',sel],
+  ['ed-fern','stem','Frond stem width',1,6,0.1,'mm',sel],
+  ['ed-bush','h','Height',10,120,1,'mm',sel],
+  ['ed-bush','width','Width',30,150,5,'%',sel],
+  ['ed-bush','angle','Spread',0,110,0.5,'°',sel],
+  ['ed-bush','stems','Stems',1,16,1,'',sel],
+  ['ed-bush','stem','Stem width',1,6,0.1,'mm',sel],
+  ['g-plants','twig','Twig width, all plants',1,5,0.1,'mm'],
+  ['g-random','trees','Number of trees',0,6,1,'',null,'random'],
+  ['g-random','ferns','Number of ferns',0,8,1,'',null,'random'],
+  ['g-random','bushes','Number of bushes',0,8,1,'',null,'random'],
+  ['g-random','fernH','Fern height',15,80,1,'mm',null,'random'],
+  ['g-random','bushH','Bush height',10,60,1,'mm',null,'random'],
+  ['g-cells','bg','Background cell size',8,40,1,'mm'],
+  ['g-cells','near','Cell size next to plants',5,25,1,'mm'],
+  ['g-cells','web','Wood between cells',1,5,0.1,'mm'],
+  ['g-cells','round','Corner rounding',0,3,0.1,'mm'],
+  ['g-sheet','sheetW','Sheet width',100,1000,1,'mm'],
+  ['g-sheet','sheetH','Sheet height',100,1000,1,'mm'],
+];
+const syncers=[];
+for(const [g,key,label,min,max,step,unit,holder,kind] of SLIDERS){
+  const get=holder||(()=>P), id=g+'-'+key;
+  const row=document.createElement('div'); row.className='row';
+  row.innerHTML=`<label for="s-${id}">${label}</label><output id="o-${id}"></output><input type="range" id="s-${id}" min="${min}" max="${max}" step="${step}">`;
+  $('#'+g).appendChild(row);
+  const inp=row.querySelector('input'), out=row.querySelector('output');
+  const show=v=>{out.textContent=(+(+v).toFixed(2))+(unit?' '+unit:'');};
+  syncers.push(()=>{const o=get(); if(!o||!(key in o)) return; inp.value=o[key]; show(o[key]);});
+  inp.addEventListener('input',()=>{
+    const o=get(); if(!o) return;
+    if(kind!=='random') checkpoint();
+    const v=+inp.value;
+    // positions are in mm along the wall strip, so they follow it when the box changes size
+    if((key==='length'||key==='depth'||key==='veneer')&&P.plants){
+      const f=boxDims({...P,[key]:v}).W/boxDims(P).W; for(const pl of P.plants) pl.x=Math.round(pl.x*f*10)/10;
+    }
+    o[key]=v; show(v);
+    if(kind!=='random') changed();
+  });
+}
+$('#style').addEventListener('change',e=>{checkpoint(true); P.style=e.target.value; changed();});
+$('#printer').addEventListener('change',e=>{checkpoint(true); P.printer=e.target.value; P.clearance=PRINT_CLEARANCE[P.printer]; syncUI(); changed();});
+$('#sheetGrain').addEventListener('change',e=>{checkpoint(true); P.sheetGrain=e.target.value; changed();});
+$('#shape').addEventListener('change',e=>{P.shape=e.target.value;});
+$('#fernShape').addEventListener('change',e=>{P.fernShape=e.target.value;});
+$('#bushShape').addEventListener('change',e=>{P.bushShape=e.target.value;});
+for(const k of ['colTop','colBase']) $('#'+k).addEventListener('input',e=>{P[k]=e.target.value; makeTextures(); dirty=true; autosave();});
+$('#seed').addEventListener('change',e=>{checkpoint(true); P.seed=Math.max(1,parseInt(e.target.value)||1); changed();});
+$('#newSeed').addEventListener('click',()=>{checkpoint(true); P.seed=1+Math.floor(Math.random()*99999); $('#seed').value=P.seed; changed();});
+function syncUI(){
+  for(const f of syncers) f();
+  for(const k of ['style','printer','sheetGrain','shape','fernShape','bushShape','seed','colTop','colBase']) $('#'+k).value=P[k];
+  renderList(); renderEditor();
+}
+
+/* ---------- views of the pattern ---------- */
+function renderFlat(){
+  const svg=$('#flat'), d=boxDims(), {W}=d, H=P.height, fr=faceRanges(), hs=hwSpec();
+  let path=''; for(const h of G.holes) path+=pathOf(h);
+  const fs=Math.max(4,H*0.07), sw=W*0.0011, top=H+fs*0.5, rh=fs*3.6;
+  let marks='';
+  for(const f of fr.slice(1)) marks+=`<line x1="${f.x0}" y1="0" x2="${f.x0}" y2="${H}" stroke="var(--ink)" stroke-width="${sw}" stroke-dasharray="${fs*0.5} ${fs*0.35}" opacity=".7"/>`;
+  marks+=`<line x1="0" y1="${P.lidH}" x2="${W}" y2="${P.lidH}" stroke="var(--ink)" stroke-width="${sw}" stroke-dasharray="${fs*0.5} ${fs*0.35}" opacity=".7"/>`;
+  for(const [a,b,c,e] of hs.windows) marks+=`<rect x="${a}" y="${b}" width="${c-a}" height="${e-b}" fill="url(#hatch)" stroke="var(--muted)" stroke-width="${sw}"/>`;
+  let r='';
+  for(const f of fr){
+    r+=`<text x="${(f.x0+f.x1)/2}" y="${top+fs*1.1}" font-size="${fs}" fill="var(--muted)" text-anchor="middle">${f.id[0].toUpperCase()+f.id.slice(1)} · ${(f.x1-f.x0).toFixed(1)} mm</text>`;
+    r+=`<line x1="${f.x0}" y1="${top-fs*0.3}" x2="${f.x0}" y2="${top+fs*1.5}" stroke="var(--muted)" stroke-width="${sw}"/>`;
+  }
+  r+=`<text x="${W}" y="${top+fs*2.6}" font-size="${fs*0.9}" fill="var(--ink)" text-anchor="end">Around the box ${(W/10).toFixed(1)} cm · lid line ${P.lidH} mm from the top</text>`;
+  svg.setAttribute('viewBox',`0 0 ${W.toFixed(2)} ${(H+rh).toFixed(2)}`);
+  svg.innerHTML=`<defs><pattern id="hatch" width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="3" height="3" fill="var(--sheet-wood)"/><line x1="0" y1="0" x2="0" y2="3" stroke="var(--muted)" stroke-width="1"/></pattern></defs>`+
+    `<rect width="${W}" height="${H}" fill="var(--sheet-wood)"/><path d="${path}" fill="var(--sheet-hole)" fill-rule="evenodd"/>${marks}<g font-family="var(--font)">${r}</g>`;
+}
+function renderTop(){
+  const d=boxDims(); let path=''; for(const h of G.top.holes) path+=pathOf(h);
+  const svg=$('#top'); svg.setAttribute('viewBox',`0 0 ${d.Lt.toFixed(2)} ${d.Dt.toFixed(2)}`);
+  svg.innerHTML=`<rect width="${d.Lt}" height="${d.Dt}" fill="var(--sheet-wood)"/><path d="${path}" fill="var(--sheet-hole)" fill-rule="evenodd"/>`;
+}
+function renderStats(){
+  const d=boxDims(), ply=plyLayout(), ven=veneerLayout();
+  $('#stats').innerHTML=`<span>Closed, with veneer <b>${(d.L+2*d.t2).toFixed(1)} × ${(d.D+2*d.t2).toFixed(1)} × ${(d.H+d.t2).toFixed(1)} mm</b></span>`+
+    `<span>Plywood <b>${ply.error?'does not fit':ply.sheets.length+' sheet'+(ply.sheets.length>1?'s':'')}</b></span>`+
+    `<span>Veneer <b>${ven.error?'does not fit':ven.sheets.length+' sheet'+(ven.sheets.length>1?'s':'')}</b> (cut and base each)</span>`+
+    `<span>Cut-outs <b>${G.holes.length+G.top.holes.length}</b></span><span>Open area <b>${G.openPct.toFixed(0)}%</b></span>`+
+    `<span>Lid opens to <b>${hingeStopAngle(P).toFixed(0)}°</b></span>`;
+  const w=boxWarnings(G);
+  if(ply.error) w.unshift('Plywood: '+ply.error);
+  if(ven.error) w.unshift('Veneer: '+ven.error);
+  $('#warn').textContent=w.join(' ');
+}
+
+/* ---------- 3D preview (drawn in drawBox) ---------- */
+const cv=$('#boxcv'), ctx=cv.getContext('2d');
+let rot=-0.6, dragging=false, lastX=0, dirty=true, spin=true, lidAngle=0, lidTarget=0, tex=null;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function makeTextures(){ tex=null; }
+function drawBox(){}
+let last=performance.now();
+function loop(now){
+  const dt=Math.min(0.05,(now-last)/1000); last=now;
+  if(spin&&!dragging){rot+=dt*0.25; dirty=true;}
+  if(lidAngle!==lidTarget){const step=dt*(hingeStopAngle(P)/0.6); lidAngle=lidTarget>lidAngle?Math.min(lidTarget,lidAngle+step):Math.max(lidTarget,lidAngle-step); dirty=true;}
+  if(dirty){drawBox(); dirty=false;}
+  requestAnimationFrame(loop);
+}
+const stage=$('#stage');
+stage.addEventListener('pointerdown',e=>{if(e.target.closest('button')) return; dragging=true; lastX=e.clientX; stage.setPointerCapture(e.pointerId);});
+stage.addEventListener('pointermove',e=>{if(!dragging) return; rot+=(e.clientX-lastX)*0.01; lastX=e.clientX; dirty=true;});
+const end=()=>{dragging=false;}; stage.addEventListener('pointerup',end); stage.addEventListener('pointercancel',end);
+function setSpin(on){
+  spin=on; $('#spinBtn').setAttribute('aria-pressed',String(on)); $('#spinBtn').textContent=on?'Stop spinning':'Spin';
+  try{localStorage.setItem('veneer-box-spin',on?'1':'0');}catch(e){}
+}
+$('#spinBtn').addEventListener('click',()=>setSpin(!spin));
+let spinPref=null; try{spinPref=localStorage.getItem('veneer-box-spin');}catch(e){}
+setSpin(spinPref===null?!reduce:spinPref==='1');
+$('#lidBtn').addEventListener('click',()=>{
+  const open=lidTarget===0; lidTarget=open?hingeStopAngle(P):0; if(reduce) lidAngle=lidTarget;
+  $('#lidBtn').setAttribute('aria-pressed',String(open)); $('#lidBtn').textContent=open?'Close lid':'Open lid'; dirty=true;
+});
+addEventListener('resize',()=>{dirty=true;});
+
+/* ---------- plant editing ---------- */
+const NS='http://www.w3.org/2000/svg';
+const typeLabel=t=>t[0].toUpperCase()+t.slice(1);
+for(const t of TREE_NAMES) $('#shape').add(new Option(typeLabel(t),t));
+for(const t of FERN_NAMES) $('#fernShape').add(new Option(FERN_LABELS[t],t));
+for(const t of BUSH_NAMES) $('#bushShape').add(new Option(BUSH_LABELS[t],t));
+let edKind='';
+const randSeed=()=>1+Math.floor(Math.random()*999999);
+const wrapX=v=>{const W=frame().W; return Math.round((((v%W)+W)%W)*10)/10;};
+function plantName(i){
+  const pl=P.plants[i]; let n=0;
+  for(let j=0;j<=i;j++) if(P.plants[j].kind===pl.kind) n++;
+  return pl.kind==='tree'?`Tree ${n} · ${pl.type}`:pl.kind==='bush'?`Bush ${n} · ${BUSH_LABELS[pl.type]}`:`Fern ${n} · ${FERN_LABELS[pl.type]}`;
+}
+function renderList(){
+  const ul=$('#plist'), bad=new Set(cornerCrossings(P.plants)); ul.innerHTML='';
+  P.plants.forEach((pl,i)=>{
+    const li=document.createElement('li'), b=document.createElement('button');
+    b.type='button'; b.className='pitem'; b.setAttribute('aria-pressed',String(i===selected));
+    b.innerHTML=`<span>${plantName(i)}${bad.has(i)?' <span class="warn-dot" title="Runs into a corner strip">⚠</span>':''}</span><small>${Math.round(pl.x)} mm</small>`;
+    b.addEventListener('click',()=>select(i===selected?-1:i));
+    li.appendChild(b); ul.appendChild(li);
+  });
+}
+function renderEditor(){
+  const pl=sel(); $('#editor').hidden=!pl; if(!pl) return;
+  const tree=pl.kind==='tree';
+  $('#edTitle').textContent=plantName(selected);
+  $('#ed-tree').hidden=!tree; $('#ed-fern').hidden=pl.kind!=='fern'; $('#ed-bush').hidden=pl.kind!=='bush'; $('#edBloomRow').hidden=pl.kind!=='bush';
+  $('#edBloom').checked=pl.detail>=2;
+  if(edKind!==pl.kind){
+    edKind=pl.kind; const t=$('#edType'); t.innerHTML='';
+    const K={tree:[TREE_NAMES,typeLabel,'Tree type'],fern:[FERN_NAMES,n=>FERN_LABELS[n],'Fern type'],bush:[BUSH_NAMES,n=>BUSH_LABELS[n],'Bush type']}[pl.kind];
+    for(const n of K[0]) t.add(new Option(K[1](n),n));
+    $('#edTypeLabel').textContent=K[2];
+  }
+  $('#edType').value=pl.type;
+  $('#edX').value=pl.x; $('#edFlip').checked=pl.flip;
+  for(const f of syncers) f();
+}
+function select(i){selected=i; renderList(); renderEditor(); renderOverlay();}
+function changed(){renderList(); renderEditor(); renderOverlay(); schedule(); autosave();}
+
+// centre of the widest stretch not taken by a plant, a corner strip or a hardware window
+function freeSpot(){
+  const {W}=frame(), hw=P.corner/2, segs=[];
+  const put=(a,b)=>{const len=Math.min(W,b-a); a=((a%W)+W)%W; if(a+len>W){segs.push([a,W],[0,a+len-W]);} else segs.push([a,a+len]);};
+  for(const pl of P.plants){const b=plantBox(pl); put(b.x0,b.x1);}
+  for(const f of faceRanges()) put(f.x0-hw-5,f.x0+hw+5);
+  for(const [a,,c] of hwSpec().windows) put(a-2,c+2);
+  segs.sort((a,b)=>a[0]-b[0]);
+  let best=0, at=W/2, end=segs[0][1];
+  for(let i=1;i<segs.length;i++){
+    if(segs[i][0]-end>best){best=segs[i][0]-end; at=(end+segs[i][0])/2;}
+    end=Math.max(end,segs[i][1]);
+  }
+  if(segs[0][0]+W-end>best) at=(end+segs[0][0]+W)/2;
+  return wrapX(at);
+}
+function newPlant(kind){
+  checkpoint(true);
+  const like=sel()&&sel().kind===kind?sel():P.plants.slice().reverse().find(p=>p.kind===kind);
+  const pl=kind==='tree'
+    ? normPlant(Object.assign({iter:P.iter,angle:P.angle,trunk:P.trunk,h:frame().innerH*0.8},like,{kind,
+        type:P.shape==='mixed'?TREE_NAMES[Math.floor(Math.random()*TREE_NAMES.length)]:P.shape,flip:false}))
+    : kind==='bush' ? (()=>{
+        const type=P.bushShape==='mixed'?BUSH_NAMES[Math.floor(Math.random()*BUSH_NAMES.length)]:P.bushShape;
+        return normPlant(Object.assign({stem:P.bushStem},like,{kind,type,flip:false,width:100,h:undefined,angle:undefined,stems:undefined}));
+      })()
+    : (()=>{
+        const names=FERN_NAMES.filter(n=>!FERN_TYPES[n].tall);
+        const type=P.fernShape==='mixed'?names[Math.floor(Math.random()*names.length)]:P.fernShape;
+        return normPlant(Object.assign({fronds:P.fronds,detail:P.fernDetail,stem:P.fernStem},like,{kind,type,flip:false,angle:undefined,h:P.fernH*(FERN_TYPES[type].hMul||1)}));
+      })();
+  pl.seed=randSeed(); pl.x=freeSpot();
+  P.plants.push(pl); selected=P.plants.length-1; changed();
+}
+$('#addTree').addEventListener('click',()=>newPlant('tree'));
+$('#addFern').addEventListener('click',()=>newPlant('fern'));
+$('#addBush').addEventListener('click',()=>newPlant('bush'));
+$('#edBloom').addEventListener('change',e=>{const pl=sel(); if(!pl) return; checkpoint(true); pl.detail=e.target.checked?2:1; changed();});
+$('#edType').addEventListener('change',e=>{
+  const pl=sel(); if(!pl) return; checkpoint(true);
+  if(pl.kind==='fern'){const m=t=>FERN_TYPES[t].hMul||1; pl.h=Math.min(150,Math.round(pl.h*m(e.target.value)/m(pl.type)));}
+  if(pl.kind==='fern') pl.angle=FERN_TYPES[e.target.value].spread;
+  if(pl.kind==='bush'){const T=BUSH_TYPES[e.target.value]; pl.h=Math.min(120,Math.round(pl.h*T.hMul/BUSH_TYPES[pl.type].hMul)); pl.angle=T.spread; pl.stems=T.stems;}
+  pl.type=e.target.value; changed();
+});
+$('#edX').addEventListener('change',e=>{const pl=sel(), v=parseFloat(e.target.value); if(!pl||!isFinite(v)) return; checkpoint(true); pl.x=wrapX(v); changed();});
+$('#edFlip').addEventListener('change',e=>{const pl=sel(); if(!pl) return; checkpoint(true); pl.flip=e.target.checked; changed();});
+$('#edReroll').addEventListener('click',()=>{const pl=sel(); if(!pl) return; checkpoint(true); pl.seed=randSeed(); changed();});
+$('#edDup').addEventListener('click',()=>{
+  const pl=sel(); if(!pl) return; checkpoint(true);
+  const c=Object.assign({},pl); c.x=freeSpot(); P.plants.push(c); selected=P.plants.length-1; changed();
+});
+$('#edDel').addEventListener('click',()=>{if(!sel()) return; checkpoint(true); P.plants.splice(selected,1); selected=-1; changed();});
+$('#fillBtn').addEventListener('click',()=>{checkpoint(true); P.plants=boxAutoLayout(randSeed()); selected=-1; changed();});
+
+/* plant outlines over the unrolled walls, for selecting and dragging */
+function renderOverlay(){
+  const svg=$('#flat'); if(!G) return;
+  let ov=svg.querySelector('#ov'); if(!ov){ov=document.createElementNS(NS,'g'); ov.id='ov'; svg.appendChild(ov);}
+  const {W}=frame(), f=v=>v.toFixed(1);
+  const order=P.plants.map((pl,i)=>({i,b:plantBox(pl)})).sort((p,q)=>(q.b.x1-q.b.x0)*(q.b.y1-q.b.y0)-(p.b.x1-p.b.x0)*(p.b.y1-p.b.y0));
+  let out='';
+  for(const {i,b} of order){
+    const pl=P.plants[i], lx0=b.x0-pl.x, lx1=b.x1-pl.x;
+    let skel='';
+    if(i===selected){
+      const sh=plantShape(pl); let prev=-2;
+      for(let s=0;s<sh.seg.length;s++){const g=sh.seg[s];
+        if(g.parent!==prev) skel+='M'+f(g.x0*sh.sc*sh.fx)+' '+f(sh.ty+g.y0*sh.sc);
+        skel+='L'+f(g.x1*sh.sc*sh.fx)+' '+f(sh.ty+g.y1*sh.sc); prev=s;}
+    }
+    let body='';
+    for(const s of [0,-W,W]){
+      body+=`<rect class="box" x="${f(lx0+s)}" y="${f(b.y0)}" width="${f(lx1-lx0)}" height="${f(b.y1-b.y0)}" rx="2"/>`;
+      if(skel) body+=`<path class="skel" transform="translate(${f(s)} 0)" d="${skel}"/>`;
+    }
+    out+=`<g class="pl${i===selected?' sel':''}" data-i="${i}" transform="translate(${f(wrapX(pl.x))} 0)">${body}</g>`;
+  }
+  ov.innerHTML=out;
+}
+const flat=$('#flat'); let drag=null;
+function svgX(e){const m=flat.getScreenCTM&&flat.getScreenCTM(); return m?new DOMPoint(e.clientX,e.clientY).matrixTransform(m.inverse()).x:0;}
+flat.addEventListener('pointerdown',e=>{
+  const g=e.target.closest('.pl'); if(!g) return;
+  const i=+g.dataset.i; if(i!==selected) select(i);
+  drag={i,x0:svgX(e),cx:e.clientX,px:P.plants[i].x,moved:false,g:flat.querySelector(`.pl[data-i="${i}"]`)};
+  drag.g.classList.add('drag'); flat.setPointerCapture(e.pointerId); e.preventDefault();
+});
+flat.addEventListener('pointermove',e=>{
+  if(!drag) return;
+  if(!drag.moved){if(Math.abs(e.clientX-drag.cx)<3) return; checkpoint(true); drag.moved=true;}
+  const pl=P.plants[drag.i]; pl.x=Math.round((drag.px+svgX(e)-drag.x0)*10)/10;
+  drag.g.setAttribute('transform',`translate(${wrapX(pl.x).toFixed(1)} 0)`); $('#edX').value=pl.x;
+});
+const endDrag=()=>{
+  if(!drag) return; const d=drag; drag=null; d.g.classList.remove('drag');
+  if(d.moved){P.plants[d.i].x=wrapX(P.plants[d.i].x); changed();}
+};
+flat.addEventListener('pointerup',endDrag); flat.addEventListener('pointercancel',endDrag);
+
+/* ---------- large view ---------- */
+// scale is screen px per mm; "actual size" is the CSS inch (96 px = 25.4 mm)
+const zdlg=$('#zoomDlg'), zbox=$('#zoomBox'), zsvg=$('#zoomSvg'), MM=96/25.4;
+let zScale=0, zDims=[1,1];
+function sheetSvg(dr){
+  const n=Math.round((dr.height+10)/(P.sheetH+10)); let sheets='';
+  for(let i=0;i<n;i++) sheets+=`<rect y="${i*(P.sheetH+10)}" width="${P.sheetW}" height="${P.sheetH}" fill="none" stroke="var(--line)" stroke-width="1" vector-effect="non-scaling-stroke"/>`;
+  let d=''; for(const p of dr.polys) d+='M'+p.pts.map(q=>q[0].toFixed(2)+' '+q[1].toFixed(2)).join('L')+'Z';
+  zDims=[dr.width,dr.height];
+  return sheets+`<path d="${d}" fill="var(--sheet-wood)" fill-rule="evenodd"/>`;
+}
+function renderZoom(){
+  if(!zdlg.open||!G) return;
+  const v=$('#zoomView').value;
+  try{
+    if(v==='veneer') zsvg.innerHTML=sheetSvg(veneerDrawing(false));
+    else if(v==='plywood') zsvg.innerHTML=sheetSvg(plyDrawing());
+    else {
+      const d=boxDims(), flat=$('#flat').cloneNode(true); flat.querySelector('#ov')?.remove();
+      const vb=flat.getAttribute('viewBox').split(' ').map(Number), gap=12;
+      let top=''; for(const h of G.top.holes) top+=pathOf(h,0,vb[3]+gap);
+      zDims=[vb[2],vb[3]+gap+d.Dt];
+      zsvg.innerHTML=flat.innerHTML+`<rect y="${vb[3]+gap}" width="${d.Lt}" height="${d.Dt}" fill="var(--sheet-wood)"/><path d="${top}" fill="var(--sheet-hole)" fill-rule="evenodd"/>`;
+    }
+  }catch(e){zsvg.innerHTML=''; status(e.message);}
+  zsvg.setAttribute('viewBox',`0 0 ${zDims[0].toFixed(2)} ${zDims[1].toFixed(2)}`);
+  zsvg.classList.toggle('lines',$('#zoomLines').checked);
+  if(zScale) zApply(); else zFit();
+}
+const zFitScale=()=>Math.max(0.05,Math.min((zbox.clientWidth-32)/zDims[0],(zbox.clientHeight-32)/zDims[1]));
+function zApply(){
+  zsvg.style.width=(zDims[0]*zScale).toFixed(1)+'px'; zsvg.style.height=(zDims[1]*zScale).toFixed(1)+'px';
+  $('#zoomPct').textContent=Math.round(zScale/MM*100)+'%';
+}
+function zFit(){zScale=zFitScale(); zApply();}
+function zoomAt(f,cx,cy){
+  const r=zbox.getBoundingClientRect(); if(cx==null){cx=r.left+r.width/2; cy=r.top+r.height/2;}
+  const a=zsvg.getBoundingClientRect(), mx=(cx-a.left)/zScale, my=(cy-a.top)/zScale;
+  zScale=Math.min(MM*25,Math.max(zFitScale()*0.5,zScale*f)); zApply();
+  const b=zsvg.getBoundingClientRect();
+  zbox.scrollLeft+=b.left+mx*zScale-cx; zbox.scrollTop+=b.top+my*zScale-cy;
+}
+$('#zoomBtn').addEventListener('click',()=>{zdlg.showModal(); zScale=0; renderZoom();});
+$('#zoomClose').addEventListener('click',()=>zdlg.close());
+$('#zoomView').addEventListener('change',()=>{zScale=0; renderZoom();});
+$('#zoomLines').addEventListener('change',()=>zsvg.classList.toggle('lines',$('#zoomLines').checked));
+$('#zoomIn').addEventListener('click',()=>zoomAt(1.5));
+$('#zoomOut').addEventListener('click',()=>zoomAt(1/1.5));
+$('#zoomFit').addEventListener('click',zFit);
+$('#zoomOne').addEventListener('click',()=>zoomAt(MM/zScale));
+zbox.addEventListener('wheel',e=>{if(!(e.ctrlKey||e.metaKey)) return; e.preventDefault(); zoomAt(Math.exp(-e.deltaY*0.002),e.clientX,e.clientY);},{passive:false});
+zbox.addEventListener('dblclick',e=>zoomAt(e.shiftKey?1/2:2,e.clientX,e.clientY));
+let zpan=null;
+zbox.addEventListener('pointerdown',e=>{
+  if(e.pointerType!=='mouse'||e.button!==0) return;
+  zpan={x:e.clientX,y:e.clientY,l:zbox.scrollLeft,t:zbox.scrollTop}; zbox.setPointerCapture(e.pointerId); zbox.classList.add('pan');
+});
+zbox.addEventListener('pointermove',e=>{if(zpan){zbox.scrollLeft=zpan.l-(e.clientX-zpan.x); zbox.scrollTop=zpan.t-(e.clientY-zpan.y);}});
+const zEnd=()=>{zpan=null; zbox.classList.remove('pan');};
+zbox.addEventListener('pointerup',zEnd); zbox.addEventListener('pointercancel',zEnd);
+zdlg.addEventListener('keydown',e=>{
+  if(e.target.closest('select')) return;
+  if(e.key==='+'||e.key==='='){e.preventDefault(); zoomAt(1.5);}
+  else if(e.key==='-'){e.preventDefault(); zoomAt(1/1.5);}
+  else if(e.key==='0'){e.preventDefault(); zFit();}
+  else if(e.key==='1'){e.preventDefault(); zoomAt(MM/zScale);}
+});
+addEventListener('resize',()=>{if(zdlg.open&&zScale<zFitScale()) zFit();});
+
+/* ---------- undo, autosave ---------- */
+const undoStack=[], redoStack=[]; let lastCk=0;
+const snapshot=()=>JSON.stringify(toBoxProject($('#projName').value.trim()));
+function checkpoint(force){
+  const now=Date.now();
+  if(force||now-lastCk>800){undoStack.push(snapshot()); if(undoStack.length>100) undoStack.shift(); redoStack.length=0;}
+  lastCk=now; undoButtons();
+}
+function undoButtons(){$('#undoBtn').disabled=!undoStack.length; $('#redoBtn').disabled=!redoStack.length;}
+function restore(json){
+  $('#projName').value=applyBoxProject(JSON.parse(json))||'box';
+  if(selected>=P.plants.length) selected=-1;
+  lastCk=0; syncUI(); renderOverlay(); schedule(); autosave(); undoButtons();
+}
+function undo(){if(undoStack.length){redoStack.push(snapshot()); restore(undoStack.pop());}}
+function redo(){if(redoStack.length){undoStack.push(snapshot()); restore(redoStack.pop());}}
+$('#undoBtn').addEventListener('click',undo);
+$('#redoBtn').addEventListener('click',redo);
+addEventListener('keydown',e=>{
+  if(e.target.closest('input,select,textarea')||$('#zoomDlg').open) return;
+  const mod=e.ctrlKey||e.metaKey, k=e.key.toLowerCase();
+  if(mod&&k==='z'){e.preventDefault(); e.shiftKey?redo():undo(); return;}
+  if(mod&&k==='y'){e.preventDefault(); redo(); return;}
+  const pl=sel(); if(!pl||mod) return;
+  if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault(); $('#edDel').click();}
+  else if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+    e.preventDefault(); checkpoint(); pl.x=wrapX(pl.x+(e.key==='ArrowLeft'?-1:1)*(e.shiftKey?10:1)); changed();
+  }
+});
+const STORE='veneer-box-project'; let saveT=null;
+function autosave(){clearTimeout(saveT); saveT=setTimeout(()=>{try{localStorage.setItem(STORE,snapshot());}catch(e){}},400);}
+$('#projName').addEventListener('change',autosave);
+
+/* ---------- update cycle ---------- */
+let timer=null;
+function schedule(){clearTimeout(timer); $('#status').textContent='Building pattern…'; timer=setTimeout(update,160);}
+function update(){
+  let g;
+  try{ g=buildBox(); }catch(err){ g={error:'Could not build this pattern. Try different settings.'}; console.error(err); }
+  if(!g||g.error){$('#warn').textContent=g?g.error:''; if($('#status').textContent==='Building pattern…') status(''); return;}
+  if($('#status').textContent==='Building pattern…') status('');
+  G=g; renderFlat(); renderTop(); renderOverlay(); renderStats(); renderList(); renderZoom(); makeTextures(); dirty=true;
+}
+
+/* ---------- files ---------- */
+const fileBase=()=>($('#projName').value.trim().replace(/[^\w\-. ]+/g,'_')||'box');
+const enc=new TextEncoder();
+const asBytes=d=>typeof d==='string'?enc.encode(d):d;
+function guarded(fn){return ()=>{if(!G) return; try{fn();}catch(e){status('Could not make the file: '+e.message);}};}
+function saveZip(name,files){return saveFile(name,makeZip(files.map(f=>({name:f.name,data:asBytes(f.data)}))),'application/zip');}
+$('#savePlyDxf').addEventListener('click',guarded(()=>saveFile(fileBase()+'-plywood.dxf',buildPlyDXF(),'application/dxf')));
+$('#savePlySvg').addEventListener('click',guarded(()=>saveFile(fileBase()+'-plywood.svg',buildPlySVG(),'image/svg+xml')));
+$('#saveVenDxf').addEventListener('click',guarded(()=>saveFile(fileBase()+'-veneer.dxf',buildVeneerDXF(),'application/dxf')));
+$('#saveVenSvg').addEventListener('click',guarded(()=>saveFile(fileBase()+'-veneer.svg',buildVeneerSVG(),'image/svg+xml')));
+$('#saveBaseDxf').addEventListener('click',guarded(()=>saveFile(fileBase()+'-base.dxf',buildBaseDXF(),'application/dxf')));
+$('#saveFacesDxf').addEventListener('click',guarded(()=>saveZip(fileBase()+'-faces-dxf.zip',
+  faceList().map(f=>({name:`${fileBase()}-face${f.i+1}-${f.id}.dxf`,data:buildFaceDXF(f.i)})))));
+// a face at true size as PNG: white veneer, black cut-outs and windows, black outline
+async function facePNG(i,dpi){
+  const f=faces(G)[i], s=dpi/25.4;
+  const c2=document.createElement('canvas'); c2.width=Math.ceil(f.w*s); c2.height=Math.ceil(f.h*s);
+  const c=c2.getContext('2d'); if(!c) throw new Error('the face is too large for a PNG at '+dpi+' dpi');
+  c.fillStyle='#fff'; c.fillRect(0,0,c2.width,c2.height); c.setTransform(s,0,0,s,0,0);
+  const path=new Path2D();
+  for(const h of f.holes){path.moveTo(h[0][0],h[0][1]); for(const [x,y] of h) path.lineTo(x,y); path.closePath();}
+  for(const [a,b,cc,d] of f.windows) path.rect(a,b,cc-a,d-b);
+  c.fillStyle='#000'; c.fill(path);
+  c.lineWidth=Math.max(0.2,1/s); c.strokeStyle='#000'; c.strokeRect(c.lineWidth/2,c.lineWidth/2,f.w-c.lineWidth,f.h-c.lineWidth);
+  const blob=await new Promise(r=>c2.toBlob(r,'image/png')); if(!blob) throw new Error('the face is too large for a PNG at '+dpi+' dpi');
+  return pngDpi(new Uint8Array(await blob.arrayBuffer()),dpi);
+}
+$('#saveFacesPng').addEventListener('click',async()=>{
+  if(!G) return; status('Preparing 9 face images…');
+  try{
+    const dpi=+$('#pngDpi').value, files=[];
+    for(const f of faceList()) files.push({name:`${fileBase()}-face${f.i+1}-${f.id}.png`,data:await facePNG(f.i,dpi)});
+    saveZip(fileBase()+'-faces-png.zip',files);
+  }catch(e){status('Could not make the face images: '+e.message);}
+});
+$('#saveStl').addEventListener('click',guarded(()=>saveZip(fileBase()+'-printed-parts.zip',
+  ['hinge','latch-hook','latch-catch','corner','parts'].map(k=>({name:`${fileBase()}-${k}.stl`,data:buildSTL(k)})))));
+$('#saveTest').addEventListener('click',guarded(()=>{
+  const c=buildCoupon(P), b=fileBase()+'-test-pieces';
+  saveZip(b+'.zip',[{name:b+'.dxf',data:c.dxf},{name:b+'.svg',data:c.svg},{name:b+'.stl',data:c.stl}]);
+}));
+$('#saveProj').addEventListener('click',()=>saveFile(fileBase()+'.json',JSON.stringify(toBoxProject($('#projName').value.trim()),null,1)+'\n','application/json'));
+$('#openProj').addEventListener('click',()=>$('#projFile').click());
+$('#projFile').addEventListener('change',async e=>{
+  const file=e.target.files[0]; e.target.value=''; if(!file) return;
+  try{
+    const j=JSON.parse(await file.text()), before=snapshot();
+    const name=applyBoxProject(j);
+    undoStack.push(before); redoStack.length=0; undoButtons();
+    $('#projName').value=name||file.name.replace(/\.json$/i,'');
+    selected=-1; syncUI(); renderOverlay(); schedule(); autosave();
+    status('Opened '+file.name);
+  }catch(err){status(`Could not open ${file.name}: ${err instanceof SyntaxError?'it is not valid JSON.':err.message}`);}
+});
+try{
+  if(window.claude&&typeof window.claude.use==='function'){
+    window.claude.use('downloads').then(d=>{downloads=d;}).catch(()=>{});
+  }
+}catch(e){}
+
+// start from the last autosaved project, or from a random layout
+try{const s=localStorage.getItem(STORE); if(s) $('#projName').value=applyBoxProject(JSON.parse(s))||'box';}catch(e){}
+if(!P.plants) P.plants=boxAutoLayout();
+syncUI(); update(); requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
