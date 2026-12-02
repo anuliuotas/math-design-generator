@@ -14,10 +14,19 @@
   box-sizing:border-box;
   padding-top:env(safe-area-inset-top,0px);
   padding-bottom:env(safe-area-inset-bottom,0px);
-  color-scheme:light;
-  --bg:#f4f1ec; --panel:#fbfaf7; --ink:#1f2329; --muted:#5d636b; --line:#d9d3c9;
-  --wood:#8a5a32; --stage:#ebe5dc; --sheet-wood:#c39a6b; --sheet-hole:#f2f0ea;
+  --bg:#e5e7ea; --panel:#f3f4f5; --ink:#1f2329; --muted:#59616c; --line:#cdd2d8;
+  --wood:#8a5a32; --stage:#262a31; --sheet-wood:#c39a6b; --sheet-hole:#f2f0ea;
   --font:"Bricolage Grotesque", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#191c21; --panel:#22262d; --ink:#e9e6e0; --muted:#9aa1ab; --line:#363c45;
+    --wood:#c8915c; --stage:#101317; --sheet-wood:#a97c4f; --sheet-hole:#e9e5da;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#191c21; --panel:#22262d; --ink:#e9e6e0; --muted:#9aa1ab; --line:#363c45;
+  --wood:#c8915c; --stage:#101317; --sheet-wood:#a97c4f; --sheet-hole:#e9e5da;
 }
 *,*::before,*::after{box-sizing:inherit}
 [hidden]{display:none!important}
@@ -29,19 +38,19 @@ h1{font-size:clamp(28px,4.4vw,46px);font-weight:750;letter-spacing:-.02em;line-h
 header p{margin:0;color:var(--muted)}
 .layout{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:20px;align-items:start}
 @media (max-width:880px){.layout{grid-template-columns:1fr}}
-.stage{position:relative;background:radial-gradient(ellipse at 50% 40%,#f7f3ed 0,var(--stage) 75%);border-radius:18px;overflow:hidden;height:min(64vh,560px);min-height:340px;touch-action:none;cursor:grab}
+.stage{position:relative;background:var(--stage);border-radius:18px;overflow:hidden;height:min(64vh,560px);min-height:340px;touch-action:none;cursor:grab}
 .stage:active{cursor:grabbing}
 #lamp{width:100%;height:100%;display:block}
 .stage-bar{position:absolute;left:14px;right:14px;bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;pointer-events:none}
 .stage-bar>*{pointer-events:auto}
-.hint{color:var(--muted);font-size:13px}
+.hint{color:#b8bec7;font-size:13px}
 .stage-hint{position:absolute;left:16px;top:12px;right:16px;pointer-events:none;font-size:12px}
 .stage-bar .stage-btns{margin-left:auto}
 .stage-btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
 .btn{font:inherit;font-size:14px;font-weight:600;border-radius:999px;padding:8px 16px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
 .btn:hover{border-color:var(--wood)}
 .btn.primary{background:var(--wood);border-color:var(--wood);color:#fff}
-.btn.lamp{background:#ffffffd9;color:var(--ink);border-color:var(--line)}
+.btn.lamp{background:#ffffff1a;color:#f4efe6;border-color:#ffffff33}
 .btn.lamp.sq{width:38px;padding:8px 0;text-align:center}
 .btn:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--wood);outline-offset:2px}
 .sheet{margin-top:16px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
@@ -51,6 +60,8 @@ header p{margin:0;color:var(--muted)}
 .stats{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:10px;color:var(--muted);font-size:14px}
 .stats b{color:var(--ink);font-weight:600}
 .warn{margin-top:8px;color:#b4561e;font-size:14px}
+:root[data-theme="dark"] .warn{color:#f0a36c}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .warn{color:#f0a36c}}
 .controls{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 16px 18px;position:sticky;top:calc(12px + env(safe-area-inset-top,0px))}
 @media (max-width:880px){.controls{position:static}}
 fieldset{border:0;margin:0 0 14px;padding:0 0 12px;border-bottom:1px solid var(--line);min-width:0}
@@ -152,7 +163,7 @@ input[type=color]{width:44px;height:28px;padding:0 2px;border:1px solid var(--li
         <div class="sheet-scroll"><svg id="flat" role="img" aria-label="Unrolled walls of the box"></svg></div>
         <div class="legend">
           <span><span class="swatch" style="background:var(--sheet-wood)"></span>Cut veneer</span>
-          <span><span class="swatch" style="background:var(--sheet-hole)"></span>Cut-out (base veneer shows)</span>
+          <span><span class="swatch" style="background:var(--sheet-hole)"></span>Cut-out (the bright base shows)</span>
           <span><span class="swatch" style="background:repeating-linear-gradient(45deg,var(--muted) 0 2px,transparent 2px 5px)"></span>Window for a hinge or the latch</span>
         </div>
         <h3>Lid top</h3>
@@ -219,7 +230,7 @@ input[type=color]{width:44px;height:28px;padding:0 2px;border:1px solid var(--li
         <div id="g-pattern"></div>
         <div class="colors">
           <label><input type="color" id="colTop"> Cut veneer</label>
-          <label><input type="color" id="colBase"> Base veneer</label>
+          <label><input type="color" id="colBase"> Base (painted plywood)</label>
         </div>
       </fieldset>
       <fieldset>
@@ -429,12 +440,15 @@ $('#sheetGrain').addEventListener('change',e=>{checkpoint(true); P.sheetGrain=e.
 $('#shape').addEventListener('change',e=>{P.shape=e.target.value;});
 $('#fernShape').addEventListener('change',e=>{P.fernShape=e.target.value;});
 $('#bushShape').addEventListener('change',e=>{P.bushShape=e.target.value;});
-for(const k of ['colTop','colBase']) $('#'+k).addEventListener('input',e=>{P[k]=e.target.value; makeTextures(); dirty=true; autosave();});
+// the flat views draw with the box colours too
+function applyColours(){const st=document.documentElement.style; st.setProperty('--sheet-wood',P.colTop); st.setProperty('--sheet-hole',P.colBase);}
+for(const k of ['colTop','colBase']) $('#'+k).addEventListener('input',e=>{P[k]=e.target.value; applyColours(); makeTextures(); dirty=true; autosave();});
 $('#seed').addEventListener('change',e=>{checkpoint(true); P.seed=Math.max(1,parseInt(e.target.value)||1); changed();});
 $('#newSeed').addEventListener('click',()=>{checkpoint(true); P.seed=1+Math.floor(Math.random()*99999); $('#seed').value=P.seed; changed();});
 function syncUI(){
   for(const f of syncers) f();
   for(const k of ['style','printer','sheetGrain','shape','fernShape','bushShape','seed','colTop','colBase']) $('#'+k).value=P[k];
+  applyColours();
   renderList(); renderEditor();
 }
 
@@ -491,7 +505,7 @@ function makeTextures(){
     g.setTransform(k,0,0,k,0,0);
     g.fillStyle=P.colTop; g.fillRect(0,0,f.w,f.h);
     // grain: along h on the walls, along w on the lid top
-    g.strokeStyle='rgba(60,35,15,0.18)';
+    g.strokeStyle='rgba(255,236,210,0.07)';
     const along=f.grain==='v', span=along?f.w:f.h, len=along?f.h:f.w;
     for(let x=0;x<span;x+=0.8+gr()*1.4){
       g.lineWidth=0.15+gr()*0.4; g.beginPath();
@@ -547,7 +561,7 @@ function drawBox(){
   // with the lid open: the rims (veneer and plywood edges), the plywood inside of both trays
   const p=d.ply;
   if(lidAngle>0.5){
-    const PLY='#e3cfa6', PLYIN='#d6bf93', EDGE='#cdb489';
+    const PLY='#e3cfa6', PLYIN='#d6bf93', EDGE=P.colBase; // rims painted like the outside
     for(const lid of [false,true]){
       const up=lid?-1:1, grp=lid?1:0, z=hb;
       // rim: a ring from the veneer's outside to the plywood's inside face
@@ -980,6 +994,7 @@ try{
 
 // start from the last autosaved project, or from a random layout
 try{const s=localStorage.getItem(STORE); if(s) $('#projName').value=applyBoxProject(JSON.parse(s))||'box';}catch(e){}
+if(P.colTop==='#c39a6b'&&P.colBase==='#4a2c17'){P.colTop=BOX_DEFAULTS.colTop; P.colBase=BOX_DEFAULTS.colBase;}
 if(!P.plants) P.plants=boxAutoLayout();
 syncUI(); update(); requestAnimationFrame(loop);
 })();

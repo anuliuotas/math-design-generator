@@ -262,7 +262,8 @@ Same editor as the lampshade (plant list, drag along the unrolled walls, undo/re
 face textures in the chosen veneer colours), the lid top, a large view (walls, veneer as cut, plywood
 as cut), and save buttons for every output (several files go into one ZIP). Changing length, depth or
 veneer keeps each plant at the same fraction of its own face (`rescalePlants`).
-The page is light only (no dark scheme). The 3D view: drag turns (x) and tilts (y, 5-85°), Shift-,
+Box colours (`colTop`, `colBase`) default to dark veneer over a bright base (painted plywood); the 3D
+view, the rims and the flat views all use them. The 3D view: drag turns (x) and tilts (y, 5-85°), Shift-,
 middle- or right-drag pans, wheel or pinch zooms around the pointer (0.6-10x), the − + buttons zoom
 about the centre, double-click or "Reset view" resets. With the lid open it draws the plywood rims,
 floor, ceiling and inner walls (insides drawn first, the farther one first, then the outside back to

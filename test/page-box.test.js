@@ -73,12 +73,15 @@ test('the 3D preview zooms with the wheel and the buttons, and double-click rese
   assert.deepStrictEqual(errors, []);
 });
 
-test('the box page has a light background in every colour scheme', () => {
-  const html = require('fs').readFileSync(require('path').join(__dirname, '../box.html'), 'utf8');
-  assert.doesNotMatch(html, /prefers-color-scheme:\s*dark/);
-  const lum = hex => { const n = parseInt(hex, 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; };
-  for (const v of ['bg', 'stage']) {
-    const m = html.match(new RegExp(`--${v}:#([0-9a-f]{6})`, 'i'));
-    assert.ok(m && lum(m[1]) > 0.75, `--${v} is ${m && m[1]}`);
-  }
+test('the box is dark veneer over a bright base, and the flat views use the same colours', async (t) => {
+  const { window, document, errors } = await loadPage('box.html');
+  t.after(() => window.close());
+  const lum = c => { const n = parseInt(c.slice(1), 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; };
+  const top = document.querySelector('#colTop').value, base = document.querySelector('#colBase').value;
+  assert.ok(lum(top) < 0.3, `cut veneer ${top}`);
+  assert.ok(lum(base) > 0.8, `base ${base}`);
+  const st = document.documentElement.style;
+  assert.strictEqual(st.getPropertyValue('--sheet-wood'), top);
+  assert.strictEqual(st.getPropertyValue('--sheet-hole'), base);
+  assert.deepStrictEqual(errors, []);
 });
