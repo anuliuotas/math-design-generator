@@ -14,19 +14,10 @@
   box-sizing:border-box;
   padding-top:env(safe-area-inset-top,0px);
   padding-bottom:env(safe-area-inset-bottom,0px);
-  --bg:#e5e7ea; --panel:#f3f4f5; --ink:#1f2329; --muted:#59616c; --line:#cdd2d8;
-  --wood:#8a5a32; --stage:#262a31; --sheet-wood:#c39a6b; --sheet-hole:#f2f0ea;
+  color-scheme:light;
+  --bg:#f4f1ec; --panel:#fbfaf7; --ink:#1f2329; --muted:#5d636b; --line:#d9d3c9;
+  --wood:#8a5a32; --stage:#ebe5dc; --sheet-wood:#c39a6b; --sheet-hole:#f2f0ea;
   --font:"Bricolage Grotesque", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-}
-@media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]){
-    --bg:#191c21; --panel:#22262d; --ink:#e9e6e0; --muted:#9aa1ab; --line:#363c45;
-    --wood:#c8915c; --stage:#101317; --sheet-wood:#a97c4f; --sheet-hole:#e9e5da;
-  }
-}
-:root[data-theme="dark"]{
-  --bg:#191c21; --panel:#22262d; --ink:#e9e6e0; --muted:#9aa1ab; --line:#363c45;
-  --wood:#c8915c; --stage:#101317; --sheet-wood:#a97c4f; --sheet-hole:#e9e5da;
 }
 *,*::before,*::after{box-sizing:inherit}
 [hidden]{display:none!important}
@@ -38,17 +29,20 @@ h1{font-size:clamp(28px,4.4vw,46px);font-weight:750;letter-spacing:-.02em;line-h
 header p{margin:0;color:var(--muted)}
 .layout{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:20px;align-items:start}
 @media (max-width:880px){.layout{grid-template-columns:1fr}}
-.stage{position:relative;background:var(--stage);border-radius:18px;overflow:hidden;height:min(64vh,560px);min-height:340px;touch-action:none;cursor:grab}
+.stage{position:relative;background:radial-gradient(ellipse at 50% 40%,#f7f3ed 0,var(--stage) 75%);border-radius:18px;overflow:hidden;height:min(64vh,560px);min-height:340px;touch-action:none;cursor:grab}
 .stage:active{cursor:grabbing}
 #lamp{width:100%;height:100%;display:block}
 .stage-bar{position:absolute;left:14px;right:14px;bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;pointer-events:none}
 .stage-bar>*{pointer-events:auto}
-.hint{color:#b8bec7;font-size:13px}
+.hint{color:var(--muted);font-size:13px}
+.stage-hint{position:absolute;left:16px;top:12px;right:16px;pointer-events:none;font-size:12px}
+.stage-bar .stage-btns{margin-left:auto}
 .stage-btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
 .btn{font:inherit;font-size:14px;font-weight:600;border-radius:999px;padding:8px 16px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
 .btn:hover{border-color:var(--wood)}
 .btn.primary{background:var(--wood);border-color:var(--wood);color:#fff}
-.btn.lamp{background:#ffffff1a;color:#f4efe6;border-color:#ffffff33}
+.btn.lamp{background:#ffffffd9;color:var(--ink);border-color:var(--line)}
+.btn.lamp.sq{width:38px;padding:8px 0;text-align:center}
 .btn:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--wood);outline-offset:2px}
 .sheet{margin-top:16px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
 .sheet h2,.controls h2{font-size:15px;font-weight:600;margin:0 0 8px}
@@ -57,8 +51,6 @@ header p{margin:0;color:var(--muted)}
 .stats{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:10px;color:var(--muted);font-size:14px}
 .stats b{color:var(--ink);font-weight:600}
 .warn{margin-top:8px;color:#b4561e;font-size:14px}
-:root[data-theme="dark"] .warn{color:#f0a36c}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .warn{color:#f0a36c}}
 .controls{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 16px 18px;position:sticky;top:calc(12px + env(safe-area-inset-top,0px))}
 @media (max-width:880px){.controls{position:static}}
 fieldset{border:0;margin:0 0 14px;padding:0 0 12px;border-bottom:1px solid var(--line);min-width:0}
@@ -140,9 +132,12 @@ input[type=color]{width:44px;height:28px;padding:0 2px;border:1px solid var(--li
     <main>
       <div class="stage" id="stage">
         <canvas id="boxcv" aria-label="Rotating preview of the box"></canvas>
+        <span class="hint stage-hint">Drag to turn and tilt · scroll or pinch to zoom · Shift-drag to move · double-click to reset</span>
         <div class="stage-bar">
-          <span class="hint">Drag to turn the box</span>
           <span class="stage-btns">
+            <button class="btn lamp sq" id="viewOut" aria-label="Zoom out">−</button>
+            <button class="btn lamp sq" id="viewIn" aria-label="Zoom in">+</button>
+            <button class="btn lamp" id="viewReset">Reset view</button>
             <button class="btn lamp" id="spinBtn" aria-pressed="true">Stop spinning</button>
             <button class="btn lamp" id="lidBtn" aria-pressed="false">Open lid</button>
           </span>
@@ -422,7 +417,7 @@ for(const [g,key,label,min,max,step,unit,holder,kind] of SLIDERS){
     const v=+inp.value;
     // positions are in mm along the wall strip, so they follow it when the box changes size
     if((key==='length'||key==='depth'||key==='veneer')&&P.plants){
-      const f=boxDims({...P,[key]:v}).W/boxDims(P).W; for(const pl of P.plants) pl.x=Math.round(pl.x*f*10)/10;
+      rescalePlants(P.plants,P,{...P,[key]:v});
     }
     o[key]=v; show(v);
     if(kind!=='random') changed();
@@ -510,48 +505,69 @@ function makeTextures(){
     tex[f.id]=c;
   }
 }
-// orthographic view: yaw `rot` around the vertical, fixed 25 degree pitch; the lid turns about the hinge axis
+// orthographic view: yaw `rot` around the vertical, `pitch` down from the horizon, zoom and pan on screen;
+// the lid turns about the hinge axis
+let pitch=25*Math.PI/180, zoom=1, panX=0, panY=0;
+const ZMIN=0.6, ZMAX=10;
+function viewOrigin(w,h){const open=Math.min(1,lidAngle/100); return [w/2+panX, h/2+12+open*h*0.1+panY];}
 function drawBox(){
   if(!G||!tex) return;
   const dpr=Math.min(2,window.devicePixelRatio||1), w=cv.clientWidth||600, h=cv.clientHeight||400;
   if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr); cv.height=Math.round(h*dpr);}
   ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,w,h);
-  const d=boxDims(), t2=d.t2, L=d.L, D=d.D, H=d.H, hb=d.hb, hl=d.hl, R=hwSpec().R;
-  const cx=L/2, cy=D/2, cz=(H+t2)/2, pitch=25*Math.PI/180, cs=Math.cos(rot), sn=Math.sin(rot), cp=Math.cos(pitch), sp=Math.sin(pitch);
+  const d=boxDims(), t2=d.t2, L=d.L, D=d.D, H=d.H, hb=d.hb, hl=d.hl, AX=hwSpec().axisA;
+  const cx=L/2, cy=D/2, cz=(H+t2)/2, cs=Math.cos(rot), sn=Math.sin(rot), cp=Math.cos(pitch), sp=Math.sin(pitch);
   // the open lid needs more room above the box: zoom out and drop the view a little as it opens
-  const open=Math.min(1,lidAngle/100), size=Math.hypot(d.Lt,d.Dt,H+t2), scale=Math.min(w,h)*0.78/size*(1-0.22*open);
-  // lid rotation about the axis along x at y = D + R, z = hb
+  const open=Math.min(1,lidAngle/100), size=Math.hypot(d.Lt,d.Dt,H+t2), scale=Math.min(w,h)*0.78/size*(1-0.22*open)*zoom;
+  const [ox,oy]=viewOrigin(w,h);
+  // lid rotation about the axis along x at y = D + axisA, z = hb
   const al=lidAngle*Math.PI/180, ca=Math.cos(al), sa=Math.sin(al);
-  const lidP=([x,y,z])=>{const dy=y-(D+R), dz=z-hb; return [x,D+R+dy*ca+dz*sa,hb-dy*sa+dz*ca];};
+  const lidP=([x,y,z])=>{const dy=y-(D+AX), dz=z-hb; return [x,D+AX+dy*ca+dz*sa,hb-dy*sa+dz*ca];};
   const lidN=([x,y,z])=>[x,y*ca+z*sa,-y*sa+z*ca];
   const view=([x,y,z])=>{const X=x-cx,Y=y-cy,Z=z-cz, x1=X*cs+Y*sn, y1=-X*sn+Y*cs;
-    return [w/2+x1*scale, h/2+12+open*h*0.1-(Z*cp+y1*sp)*scale, y1*cp-Z*sp];};
+    return [ox+x1*scale, oy-(Z*cp+y1*sp)*scale, y1*cp-Z*sp];};
   const depthN=([x,y,z])=>{const y1=-x*sn+y*cs; return y1*cp-z*sp;};
   const light=n=>{const l=[-0.4,-0.6,0.7], m=Math.hypot(...l); return (n[0]*l[0]+n[1]*l[1]+n[2]*l[2])/m;};
+  // groups: 0 inside of the box, 1 inside of the lid, 2 everything outside (always in front of the insides)
   const quads=[];
   // a textured face: origin O (texture top-left), U along the texture's width, V down its height
   const face=(id,O,U,V,n,lid)=>{
     const tr=lid?lidP:p=>p, nn=lid?lidN(n):n;
     const o=tr(O), u=tr([O[0]+U[0],O[1]+U[1],O[2]+U[2]]), v=tr([O[0]+V[0],O[1]+V[1],O[2]+V[2]]);
-    quads.push({id,o,u,v,n:nn});
+    quads.push({id,o,u,v,n:nn,grp:2});
   };
-  const flatQ=(pts,n,fill,lid)=>{const tr=lid?lidP:p=>p; quads.push({pts:pts.map(tr),n:lid?lidN(n):n,fill});};
+  const flatQ=(pts,n,fill,lid,grp=2)=>{const tr=lid?lidP:p=>p; quads.push({pts:pts.map(tr),n:lid?lidN(n):n,fill,grp});};
   const walls=[['front',[-t2,-t2],[L+2*t2,0],[0,-1]],['right',[L+t2,0],[0,D],[1,0]],
     ['back',[L+t2,D+t2],[-(L+2*t2),0],[0,1]],['left',[-t2,D],[0,-D],[-1,0]]];
-  for(const [id,[ox,oy],[ux,uy],[nx,ny]] of walls){
-    face(id+'-box',[ox,oy,hb],[ux,uy,0],[0,0,-hb],[nx,ny,0],false);
-    face(id+'-lid',[ox,oy,H],[ux,uy,0],[0,0,-hl],[nx,ny,0],true);
+  for(const [id,[ox2,oy2],[ux,uy],[nx,ny]] of walls){
+    face(id+'-box',[ox2,oy2,hb],[ux,uy,0],[0,0,-hb],[nx,ny,0],false);
+    face(id+'-lid',[ox2,oy2,H],[ux,uy,0],[0,0,-hl],[nx,ny,0],true);
   }
   face('top',[-t2,D+t2,H+t2],[d.Lt,0,0],[0,-d.Dt,0],[0,0,1],true);
-  // the rim and inside of the box, and the underside of the lid (seen when the lid is open)
-  const p=d.ply, rect=(z,a)=>[[a,a,z],[L-a,a,z],[L-a,D-a,z],[a,D-a,z]];
+  // with the lid open: the rims (veneer and plywood edges), the plywood inside of both trays
+  const p=d.ply;
   if(lidAngle>0.5){
-    flatQ(rect(hb,-t2),[0,0,1],'#d8c39a',false);
-    flatQ(rect(hb+0.01,p),[0,0,1],'#3a2a1d',false);
-    flatQ(rect(hb,-t2).reverse(),[0,0,-1],'#d8c39a',true);
-    flatQ(rect(hb-0.01,p).reverse(),[0,0,-1],'#b89f78',true);
+    const PLY='#e3cfa6', PLYIN='#d6bf93', EDGE='#cdb489';
+    for(const lid of [false,true]){
+      const up=lid?-1:1, grp=lid?1:0, z=hb;
+      // rim: a ring from the veneer's outside to the plywood's inside face
+      const ring=[[[-t2,-t2],[L+t2,p]],[[-t2,D-p],[L+t2,D+t2]],[[-t2,p],[p,D-p]],[[L-p,p],[L+t2,D-p]]];
+      for(const [[x0,y0],[x1,y1]] of ring) flatQ([[x0,y0,z],[x1,y0,z],[x1,y1,z],[x0,y1,z]],[0,0,up],EDGE,lid,2);
+      // floor (box) or ceiling (lid) and the four inner walls
+      const zf=lid?H-p:p, z0=Math.min(z,zf), z1=Math.max(z,zf);
+      flatQ([[p,p,zf],[L-p,p,zf],[L-p,D-p,zf],[p,D-p,zf]],[0,0,up],PLYIN,lid,grp);
+      flatQ([[p,p,z0],[L-p,p,z0],[L-p,p,z1],[p,p,z1]],[0,1,0],PLY,lid,grp);
+      flatQ([[p,D-p,z0],[L-p,D-p,z0],[L-p,D-p,z1],[p,D-p,z1]],[0,-1,0],PLY,lid,grp);
+      flatQ([[p,p,z0],[p,D-p,z0],[p,D-p,z1],[p,p,z1]],[1,0,0],PLY,lid,grp);
+      flatQ([[L-p,p,z0],[L-p,D-p,z0],[L-p,D-p,z1],[L-p,p,z1]],[-1,0,0],PLY,lid,grp);
+    }
   }
-  // back to front; skip faces turned away
+  // soft shadow on the ground under the box
+  const foot=[[-t2,-t2,0],[L+t2,-t2,0],[L+t2,D+t2,0],[-t2,D+t2,0]].map(view);
+  ctx.save(); ctx.shadowColor='rgba(60,40,20,0.35)'; ctx.shadowBlur=28*Math.min(2,zoom); ctx.shadowOffsetY=6;
+  ctx.beginPath(); foot.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y)); ctx.closePath();
+  ctx.fillStyle='rgba(60,40,20,0.18)'; ctx.fill(); ctx.restore();
+  // skip faces turned away; draw the insides first (the farther one first), then the outside back to front
   const items=[];
   for(const q of quads){
     if(depthN(q.n)>=0.001) continue;
@@ -559,20 +575,22 @@ function drawBox(){
     const sp2=pts.map(view);
     items.push({q,sp:sp2,depth:sp2.reduce((s,x)=>s+x[2],0)/sp2.length});
   }
-  items.sort((a,b)=>b.depth-a.depth);
+  const gd=g=>{const a=items.filter(i=>i.q.grp===g); return a.length?a.reduce((s,i)=>s+i.depth,0)/a.length:0;};
+  const rank=gd(0)>=gd(1)?{0:0,1:1,2:2}:{0:1,1:0,2:2};
+  items.sort((a,b)=>rank[a.q.grp]-rank[b.q.grp]||b.depth-a.depth);
   for(const {q,sp} of items){
-    const shade=Math.max(0,0.45-0.45*Math.max(0,light(q.n)));
+    const shade=Math.max(0,0.42-0.42*Math.max(0,light(q.n)));
     if(q.fill){
       ctx.setTransform(dpr,0,0,dpr,0,0);
       ctx.beginPath(); sp.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y)); ctx.closePath();
-      ctx.fillStyle=q.fill; ctx.fill(); ctx.fillStyle=`rgba(0,0,0,${shade})`; ctx.fill();
+      ctx.fillStyle=q.fill; ctx.fill(); ctx.fillStyle=`rgba(40,25,10,${shade})`; ctx.fill();
       continue;
     }
     const im=tex[q.id]; if(!im) continue;
     const [o,u,,v]=sp, tw=im.width, th=im.height;
     ctx.setTransform(dpr*(u[0]-o[0])/tw,dpr*(u[1]-o[1])/tw,dpr*(v[0]-o[0])/th,dpr*(v[1]-o[1])/th,dpr*o[0],dpr*o[1]);
     ctx.drawImage(im,0,0);
-    ctx.fillStyle=`rgba(0,0,0,${shade})`; ctx.fillRect(0,0,tw,th);
+    ctx.fillStyle=`rgba(40,25,10,${shade})`; ctx.fillRect(0,0,tw,th);
   }
   ctx.setTransform(dpr,0,0,dpr,0,0);
 }
@@ -585,12 +603,54 @@ function loop(now){
   requestAnimationFrame(loop);
 }
 const stage=$('#stage');
-stage.addEventListener('pointerdown',e=>{if(e.target.closest('button')) return; dragging=true; lastX=e.clientX; stage.setPointerCapture(e.pointerId);});
-stage.addEventListener('pointermove',e=>{if(!dragging) return; rot+=(e.clientX-lastX)*0.01; lastX=e.clientX; dirty=true;});
-const end=()=>{dragging=false;}; stage.addEventListener('pointerup',end); stage.addEventListener('pointercancel',end);
-function setSpin(on){
+// zoom by factor k keeping the screen point (mx, my) still
+function viewZoom(k,mx,my){
+  const w=cv.clientWidth||600, h=cv.clientHeight||400, nz=Math.min(ZMAX,Math.max(ZMIN,zoom*k)); k=nz/zoom;
+  if(mx===undefined){mx=w/2; my=h/2;}
+  const [ox,oy]=viewOrigin(w,h);
+  panX+=(mx-ox)*(1-k); panY+=(my-oy)*(1-k); zoom=nz;
+  if(spin) setSpin(false,false);
+  stage.dataset.zoom=String(+zoom.toFixed(3)); dirty=true;
+}
+function resetView(){zoom=1; panX=0; panY=0; pitch=25*Math.PI/180; stage.dataset.zoom='1'; dirty=true;}
+stage.dataset.zoom='1';
+const pts=new Map(); let pinch=0, panning=false, lastY=0;
+const local=e=>{const r=cv.getBoundingClientRect(); return [e.clientX-r.left,e.clientY-r.top];};
+stage.addEventListener('pointerdown',e=>{
+  if(e.target.closest('button')) return;
+  pts.set(e.pointerId,[e.clientX,e.clientY]); try{stage.setPointerCapture(e.pointerId);}catch(err){}
+  if(pts.size===2){const [a,b]=[...pts.values()]; pinch=Math.hypot(a[0]-b[0],a[1]-b[1]); dragging=false; return;}
+  dragging=true; panning=e.shiftKey||e.button===1||e.button===2; lastX=e.clientX; lastY=e.clientY;
+});
+stage.addEventListener('pointermove',e=>{
+  if(!pts.has(e.pointerId)) return;
+  pts.set(e.pointerId,[e.clientX,e.clientY]);
+  if(pts.size===2){
+    const [a,b]=[...pts.values()], dd=Math.hypot(a[0]-b[0],a[1]-b[1]), r=cv.getBoundingClientRect();
+    if(pinch>0) viewZoom(dd/pinch,(a[0]+b[0])/2-r.left,(a[1]+b[1])/2-r.top);
+    pinch=dd; return;
+  }
+  if(!dragging) return;
+  const dx=e.clientX-lastX, dy=e.clientY-lastY; lastX=e.clientX; lastY=e.clientY;
+  if(panning){panX+=dx; panY+=dy;}
+  else {rot+=dx*0.01; pitch=Math.min(85*Math.PI/180,Math.max(5*Math.PI/180,pitch+dy*0.006));}
+  dirty=true;
+});
+const end=e=>{pts.delete(e.pointerId); if(pts.size<2) pinch=0; if(!pts.size) dragging=false;};
+stage.addEventListener('pointerup',end); stage.addEventListener('pointercancel',end);
+stage.addEventListener('contextmenu',e=>e.preventDefault());
+stage.addEventListener('wheel',e=>{
+  e.preventDefault();
+  const [mx,my]=local(e), dy=e.deltaMode===1?e.deltaY*16:e.deltaY;
+  viewZoom(Math.exp(-dy*0.0015),mx,my);
+},{passive:false});
+stage.addEventListener('dblclick',e=>{if(!e.target.closest('button')) resetView();});
+$('#viewIn').addEventListener('click',()=>viewZoom(1.4));
+$('#viewOut').addEventListener('click',()=>viewZoom(1/1.4));
+$('#viewReset').addEventListener('click',resetView);
+function setSpin(on,remember=true){
   spin=on; $('#spinBtn').setAttribute('aria-pressed',String(on)); $('#spinBtn').textContent=on?'Stop spinning':'Spin';
-  try{localStorage.setItem('veneer-box-spin',on?'1':'0');}catch(e){}
+  if(remember) try{localStorage.setItem('veneer-box-spin',on?'1':'0');}catch(e){}
 }
 $('#spinBtn').addEventListener('click',()=>setSpin(!spin));
 let spinPref=null; try{spinPref=localStorage.getItem('veneer-box-spin');}catch(e){}
@@ -616,11 +676,11 @@ function plantName(i){
   return pl.kind==='tree'?`Tree ${n} · ${pl.type}`:pl.kind==='bush'?`Bush ${n} · ${BUSH_LABELS[pl.type]}`:`Fern ${n} · ${FERN_LABELS[pl.type]}`;
 }
 function renderList(){
-  const ul=$('#plist'), bad=new Set(cornerCrossings(P.plants)); ul.innerHTML='';
+  const ul=$('#plist'), bad=new Set(cornerCrossings(P.plants)), win=new Set(windowCrossings(P.plants)); ul.innerHTML='';
   P.plants.forEach((pl,i)=>{
     const li=document.createElement('li'), b=document.createElement('button');
     b.type='button'; b.className='pitem'; b.setAttribute('aria-pressed',String(i===selected));
-    b.innerHTML=`<span>${plantName(i)}${bad.has(i)?' <span class="warn-dot" title="Runs into a corner strip">⚠</span>':''}</span><small>${Math.round(pl.x)} mm</small>`;
+    b.innerHTML=`<span>${plantName(i)}${bad.has(i)?' <span class="warn-dot" title="Runs into a corner strip">⚠</span>':win.has(i)?' <span class="warn-dot" title="Runs into a hinge or latch window">⚠</span>':''}</span><small>${Math.round(pl.x)} mm</small>`;
     b.addEventListener('click',()=>select(i===selected?-1:i));
     li.appendChild(b); ul.appendChild(li);
   });

@@ -12,10 +12,10 @@ test('box page loads with walls, lid top and the random plants', async (t) => {
   assert.strictEqual(document.querySelectorAll('#plist li').length, loadBox().boxAutoLayout(2026).length);
 });
 
-test('changing the length rebuilds and moves plants with the strip', async (t) => {
+test('changing the length rebuilds and keeps plants in place on their faces', async (t) => {
   const { window, document, errors } = await loadPage('box.html');
   t.after(() => window.close());
-  const B = loadBox(), W0 = B.boxDims(B.P).W, W1 = B.boxDims({ ...B.P, length: 250 }).W;
+  const B = loadBox();
   const xs0 = [...document.querySelectorAll('#plist li small')].map(s => parseFloat(s.textContent));
   const inp = document.querySelector('#s-g-size-length');
   inp.value = '250'; inp.dispatchEvent(new window.Event('input'));
@@ -23,7 +23,8 @@ test('changing the length rebuilds and moves plants with the strip', async (t) =
   assert.deepStrictEqual(errors, []);
   assert.strictEqual(document.querySelector('#status').textContent, '');
   const xs1 = [...document.querySelectorAll('#plist li small')].map(s => parseFloat(s.textContent));
-  xs0.forEach((x, i) => assert.ok(Math.abs(xs1[i] - x * W1 / W0) <= 1, `plant ${i}: ${xs1[i]} vs ${x * W1 / W0}`));
+  const want = B.rescalePlants(xs0.map(x => ({ x })), B.P, { ...B.P, length: 250 }).map(p => p.x);
+  xs0.forEach((x, i) => assert.ok(Math.abs(xs1[i] - want[i]) <= 1, `plant ${i}: ${xs1[i]} vs ${want[i]}`));
 });
 
 test('opening a lampshade project explains where it belongs', async (t) => {
@@ -49,4 +50,35 @@ test('the 3D preview draws the faces and the lid opens', async (t) => {
   assert.strictEqual(document.querySelector('#lidBtn').getAttribute('aria-pressed'), 'true');
   await new Promise(r => setTimeout(r, 200));
   assert.deepStrictEqual(errors, []);
+});
+
+test('the 3D preview zooms with the wheel and the buttons, and double-click resets the view', async (t) => {
+  const { window, document, errors } = await loadPage('box.html');
+  t.after(() => window.close());
+  const stage = document.querySelector('#stage');
+  assert.strictEqual(+stage.dataset.zoom, 1);
+  assert.deepStrictEqual(errors, []);
+  stage.dispatchEvent(new window.WheelEvent('wheel', { deltaY: -200, clientX: 100, clientY: 100, bubbles: true, cancelable: true }));
+  assert.ok(+stage.dataset.zoom > 1, `zoom after wheel ${stage.dataset.zoom}`);
+  stage.dispatchEvent(new window.MouseEvent('dblclick', { bubbles: true }));
+  assert.strictEqual(+stage.dataset.zoom, 1);
+  document.querySelector('#viewIn').click();
+  assert.ok(+stage.dataset.zoom > 1);
+  document.querySelector('#viewReset').click();
+  assert.strictEqual(+stage.dataset.zoom, 1);
+  // ids are unique (the large view has its own zoom buttons)
+  const ids = [...document.querySelectorAll('[id]')].map(e => e.id);
+  assert.deepStrictEqual(ids.filter((id, i) => ids.indexOf(id) !== i), []);
+  await new Promise(r => setTimeout(r, 100));
+  assert.deepStrictEqual(errors, []);
+});
+
+test('the box page has a light background in every colour scheme', () => {
+  const html = require('fs').readFileSync(require('path').join(__dirname, '../box.html'), 'utf8');
+  assert.doesNotMatch(html, /prefers-color-scheme:\s*dark/);
+  const lum = hex => { const n = parseInt(hex, 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; };
+  for (const v of ['bg', 'stage']) {
+    const m = html.match(new RegExp(`--${v}:#([0-9a-f]{6})`, 'i'));
+    assert.ok(m && lum(m[1]) > 0.75, `--${v} is ${m && m[1]}`);
+  }
 });

@@ -15,19 +15,10 @@
   box-sizing:border-box;
   padding-top:env(safe-area-inset-top,0px);
   padding-bottom:env(safe-area-inset-bottom,0px);
-  --bg:#e5e7ea; --panel:#f3f4f5; --ink:#1f2329; --muted:#59616c; --line:#cdd2d8;
-  --wood:#8a5a32; --stage:#262a31; --sheet-wood:#c39a6b; --sheet-hole:#f2f0ea;
+  color-scheme:light;
+  --bg:#f4f1ec; --panel:#fbfaf7; --ink:#1f2329; --muted:#5d636b; --line:#d9d3c9;
+  --wood:#8a5a32; --stage:#ebe5dc; --sheet-wood:#c39a6b; --sheet-hole:#f2f0ea;
   --font:"Bricolage Grotesque", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-}
-@media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]){
-    --bg:#191c21; --panel:#22262d; --ink:#e9e6e0; --muted:#9aa1ab; --line:#363c45;
-    --wood:#c8915c; --stage:#101317; --sheet-wood:#a97c4f; --sheet-hole:#e9e5da;
-  }
-}
-:root[data-theme="dark"]{
-  --bg:#191c21; --panel:#22262d; --ink:#e9e6e0; --muted:#9aa1ab; --line:#363c45;
-  --wood:#c8915c; --stage:#101317; --sheet-wood:#a97c4f; --sheet-hole:#e9e5da;
 }
 *,*::before,*::after{box-sizing:inherit}
 [hidden]{display:none!important}
@@ -39,17 +30,20 @@ h1{font-size:clamp(28px,4.4vw,46px);font-weight:750;letter-spacing:-.02em;line-h
 header p{margin:0;color:var(--muted)}
 .layout{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:20px;align-items:start}
 @media (max-width:880px){.layout{grid-template-columns:1fr}}
-.stage{position:relative;background:var(--stage);border-radius:18px;overflow:hidden;height:min(64vh,560px);min-height:340px;touch-action:none;cursor:grab}
+.stage{position:relative;background:radial-gradient(ellipse at 50% 40%,#f7f3ed 0,var(--stage) 75%);border-radius:18px;overflow:hidden;height:min(64vh,560px);min-height:340px;touch-action:none;cursor:grab}
 .stage:active{cursor:grabbing}
 #lamp{width:100%;height:100%;display:block}
 .stage-bar{position:absolute;left:14px;right:14px;bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;pointer-events:none}
 .stage-bar>*{pointer-events:auto}
-.hint{color:#b8bec7;font-size:13px}
+.hint{color:var(--muted);font-size:13px}
+.stage-hint{position:absolute;left:16px;top:12px;right:16px;pointer-events:none;font-size:12px}
+.stage-bar .stage-btns{margin-left:auto}
 .stage-btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
 .btn{font:inherit;font-size:14px;font-weight:600;border-radius:999px;padding:8px 16px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
 .btn:hover{border-color:var(--wood)}
 .btn.primary{background:var(--wood);border-color:var(--wood);color:#fff}
-.btn.lamp{background:#ffffff1a;color:#f4efe6;border-color:#ffffff33}
+.btn.lamp{background:#ffffffd9;color:var(--ink);border-color:var(--line)}
+.btn.lamp.sq{width:38px;padding:8px 0;text-align:center}
 .btn:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--wood);outline-offset:2px}
 .sheet{margin-top:16px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
 .sheet h2,.controls h2{font-size:15px;font-weight:600;margin:0 0 8px}
@@ -58,8 +52,6 @@ header p{margin:0;color:var(--muted)}
 .stats{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:10px;color:var(--muted);font-size:14px}
 .stats b{color:var(--ink);font-weight:600}
 .warn{margin-top:8px;color:#b4561e;font-size:14px}
-:root[data-theme="dark"] .warn{color:#f0a36c}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .warn{color:#f0a36c}}
 .controls{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 16px 18px;position:sticky;top:calc(12px + env(safe-area-inset-top,0px))}
 @media (max-width:880px){.controls{position:static}}
 fieldset{border:0;margin:0 0 14px;padding:0 0 12px;border-bottom:1px solid var(--line);min-width:0}
@@ -141,9 +133,12 @@ input[type=color]{width:44px;height:28px;padding:0 2px;border:1px solid var(--li
     <main>
       <div class="stage" id="stage">
         <canvas id="boxcv" aria-label="Rotating preview of the box"></canvas>
+        <span class="hint stage-hint">Drag to turn and tilt · scroll or pinch to zoom · Shift-drag to move · double-click to reset</span>
         <div class="stage-bar">
-          <span class="hint">Drag to turn the box</span>
           <span class="stage-btns">
+            <button class="btn lamp sq" id="viewOut" aria-label="Zoom out">−</button>
+            <button class="btn lamp sq" id="viewIn" aria-label="Zoom in">+</button>
+            <button class="btn lamp" id="viewReset">Reset view</button>
             <button class="btn lamp" id="spinBtn" aria-pressed="true">Stop spinning</button>
             <button class="btn lamp" id="lidBtn" aria-pressed="false">Open lid</button>
           </span>
@@ -1075,6 +1070,18 @@ function stlBinary(mesh,name){
    The box tray fills z 0..hb, the lid tray hb..H. */
 const BOX_DEFAULTS = {length:200,depth:140,height:90,lidH:18,ply:3,kerf:0.1,veneer:0.6,finger:10,printer:'sla',clearance:0.2,split:2.5,corner:3,sheetW:400,sheetH:300,sheetGrain:'long',border:6,style:'silhouette',twig:2,trunk:6,iter:5,angle:28,near:9,bg:14,web:2.5,round:1,seed:2026,trees:2,ferns:2,bushes:2,fernH:35,fronds:4,fernDetail:2,fernStem:2.5,bushH:28,bushStem:2,shape:'mixed',fernShape:'mixed',bushShape:'mixed',colTop:'#c39a6b',colBase:'#4a2c17',plants:null};
 const PRINT_CLEARANCE = {sla:0.2, fdm:0.35};
+const HINGE_LEN = 30;
+// sane range of every number setting (the page's sliders use the same); project files are clamped to it
+const BOX_LIMITS = {length:[80,400],depth:[40,300],height:[40,200],lidH:[10,40],ply:[2,6],kerf:[0,0.3],veneer:[0.3,1.5],
+  finger:[6,25],clearance:[0.05,0.6],split:[1,5],corner:[1,8],sheetW:[100,1000],sheetH:[100,1000],border:[3,15],twig:[1,5],
+  trunk:[2,15],iter:[3,7],angle:[12,40],near:[5,25],bg:[8,40],web:[1,5],round:[0,3],trees:[0,6],ferns:[0,8],bushes:[0,8],
+  fernH:[15,80],fronds:[1,9],fernDetail:[1,2],fernStem:[1,6],bushH:[10,60],bushStem:[1,6],seed:[1,1e9]};
+
+/* shortest box that takes two hinges (centred at Lf/5 and 4 Lf/5) and keeps their windows corner/2 + 2 mm
+   clear of the corners: Lf/5 - (HINGE_LEN/2 + 0.5) >= corner/2 + 2 */
+function minBoxLength(p=P){
+  return Math.ceil(5*(HINGE_LEN/2+0.5+p.corner/2+2)-4*p.veneer);
+}
 
 // main measurements, mm. t2: the two-layer veneer stack; Lf: front/back veneer width (it covers the
 // side veneer's edges); W: the wall strip around the box; Lt x Dt: the lid-top veneer.
@@ -1082,7 +1089,8 @@ function boxDims(p=P){
   const L=p.length, D=p.depth, H=p.height, hl=p.lidH, hb=H-hl, ply=p.ply, t2=2*p.veneer;
   const Lf=L+2*t2, Lt=L+2*t2, Dt=D+2*t2, W=2*Lf+2*D;
   let error='';
-  if(L<80) error='The box is too short for two hinges and a latch. Make the length at least 80 mm.';
+  const minL=minBoxLength(p);
+  if(L<minL) error=`The box is too short for two hinges and a latch. Make the length at least ${minL} mm.`;
   else if(D<40) error='The box is too shallow. Make the depth at least 40 mm.';
   else if(hl<2*ply+6) error=`The lid is too low for its joints. Make the lid height at least ${(2*ply+6).toFixed(1)} mm.`;
   else if(hb<3*ply+10) error=`The box below the lid is too low. Increase the height or reduce the lid height (box part at least ${(3*ply+10).toFixed(1)} mm).`;
@@ -1188,7 +1196,8 @@ function kerfed(part,kerf){
 function hwSpec(p=P){
   const d=boxDims(p), c=p.clearance, leafT=Math.max(d.t2,1.2);
   const R=Math.max(3,leafT+1.5), rp=1.4, bore=rp+c, rho=R+1.5;
-  const hingeLen=30, nK=5, leafH=Math.min(12,d.hl-3,d.hb-3), tabW=5, tabH=3;
+  const axisA=R+c; // the axis stands off the plywood by the clearance, so the turning knuckles never rub its edges
+  const hingeLen=HINGE_LEN, nK=5, leafH=Math.min(12,d.hl-3,d.hb-3), tabW=5, tabH=3;
   const tabZ0=R+c+0.5; // tabs start just clear of the knuckles
   const fdm=p.printer==='fdm';
   const tongueT=fdm?1.6:0.9, tongueLen=12, engage=0.8, latchW=16, ridgeH=1.5;
@@ -1196,7 +1205,7 @@ function hwSpec(p=P){
   const kl=hingeLen/nK, knuckles=[];
   for(let i=0;i<nK;i++){let s0=-hingeLen/2+i*kl, s1=s0+kl; if(i%2){s0+=c;s1-=c;} knuckles.push([s0,s1]);}
   // the stop: an ear on b's knuckles whose leading face meets the face of leaf a at about 105 degrees
-  const psi2=(75+Math.asin((R-leafT)/rho)*180/Math.PI)*Math.PI/180, psi1=psi2-40*Math.PI/180;
+  const psi2=(75+Math.asin((axisA-leafT)/rho)*180/Math.PI)*Math.PI/180, psi1=psi2-40*Math.PI/180;
   const mounts=[
     {kind:'hinge',face:'back',xc:d.Lf/5},
     {kind:'hinge',face:'back',xc:4*d.Lf/5},
@@ -1212,12 +1221,12 @@ function hwSpec(p=P){
   let error='';
   for(const w of windows){
     const f=faces.find(f=>w[0]>=f.x0-1e-9&&w[2]<=f.x1+1e-9);
-    if(!f||w[0]-f.x0<p.corner/2+2||f.x1-w[2]<p.corner/2+2) error='The box is too short for two hinges and the latch. Increase the length.';
+    if(!f||w[0]-f.x0<p.corner/2+2||f.x1-w[2]<p.corner/2+2) error=`The box is too short for two hinges and the latch. Make the length at least ${minBoxLength(p)} mm.`;
   }
   if(windows[0]&&windows[1]&&windows[0][2]+2>windows[1][0]) error='The hinges overlap. Increase the length.';
   if(d.error) error=d.error;
   return {c,leafT,R,rp,bore,rho,hingeLen,nK,knuckles,leafH,tabW,tabH,tabZ0,tongueT,tongueLen,engage,latchW,ridgeH,
-    psi1,psi2,axisA:R,mounts,windows,error,ply:d.ply};
+    psi1,psi2,axisA,mounts,windows,error,ply:d.ply};
 }
 
 // tabs of every mount, as rectangles on the plywood part they go into (part coordinates)
@@ -1280,7 +1289,7 @@ function hingeMesh(p=P){
 
 // opening angle (degrees) at which the ear's outer leading corner reaches the face of leaf a
 function hingeStopAngle(p=P){
-  const s=hwSpec(p), plane=s.leafT-s.R; // leaf a's outer face, relative to the axis
+  const s=hwSpec(p), plane=s.leafT-s.axisA; // leaf a's outer face, relative to the axis
   for(let th=0;th<=180;th+=0.05){
     const t=s.psi2+th*Math.PI/180, a=s.rho*Math.sin(t), z=s.rho*Math.cos(t);
     if(z<-(s.R+s.c)&&a<=plane) return th;
@@ -1334,11 +1343,34 @@ function frame(){
 
 function boxLayout(){
   const d=boxDims(), f=faceRanges(), g=P.web;
+  const solid=hwSpec().windows.map(([a,b,c,e])=>[a-g,b-g,c+g,e+g]);
+  // the ends of the front and back veneer cover the side veneer's edges (t2 thick): keep them solid when
+  // the corner strip alone is too narrow for that
+  if(d.t2>P.corner/2) for(const k of [0,2]) solid.push([f[k].x0,0,f[k].x0+d.t2,P.height],[f[k].x1-d.t2,0,f[k].x1,P.height]);
   return {W:d.W,H:P.height,y0:P.border,y1:P.height-P.border,
     xs:[f[0].x0,f[1].x0,f[2].x0,f[3].x0,f[3].x1],seam:P.corner,
-    ys:[P.lidH],ysw:2*P.split,
-    solid:hwSpec().windows.map(([a,b,c,e])=>[a-g,b-g,c+g,e+g]),
-    plants:P.plants||[]};
+    ys:[P.lidH],ysw:2*P.split,solid,plants:P.plants||[]};
+}
+
+// plants keep their place on their own face (same fraction of its width) when the box changes size
+function rescalePlants(plants,oldP,newP){
+  const f0=faceRanges(oldP), f1=faceRanges(newP), W=boxDims(oldP).W;
+  for(const pl of plants){
+    const x=((pl.x%W)+W)%W, i=Math.max(0,f0.findIndex(f=>x>=f.x0&&x<f.x1));
+    const t=(x-f0[i].x0)/(f0[i].x1-f0[i].x0);
+    pl.x=Math.round((f1[i].x0+t*(f1[i].x1-f1[i].x0))*10)/10;
+  }
+  return plants;
+}
+
+// plants that run into a hinge or latch window (the veneer is cut away there, so the plant is cut off)
+function windowCrossings(plants){
+  const {W}=frame(), wins=hwSpec().windows, out=[];
+  (plants||[]).forEach((pl,i)=>{
+    const b=plantBox(pl);
+    if(wins.some(([x0,y0,x1,y1])=>b.y0<y1&&b.y1>y0&&[-W,0,W].some(s=>b.x0<x1+s&&b.x1>x0+s))) out.push(i);
+  });
+  return out;
 }
 function topLayout(){
   const d=boxDims();
@@ -1571,6 +1603,8 @@ function applyBoxProject(j){
   if(!j||typeof j!=='object'||j.app!=='veneer-box'||!Array.isArray(j.plants)) throw new Error('Not a box project file.');
   const s=j.settings||{};
   for(const k of BOX_PROJECT_KEYS) if(typeof s[k]===typeof BOX_DEFAULTS[k]&&(typeof s[k]!=='number'||isFinite(s[k]))) P[k]=s[k];
+  // numbers outside the sliders' range (a hand-edited file) are clamped into it
+  for(const [k,[lo,hi]] of Object.entries(BOX_LIMITS)) if(typeof P[k]==='number') P[k]=Math.min(hi,Math.max(lo,P[k]));
   if(!['silhouette','glowlace','glow'].includes(P.style)) P.style='silhouette';
   if(!['sla','fdm'].includes(P.printer)) P.printer='sla';
   P.plants=j.plants.map(normPlant);
@@ -1584,6 +1618,8 @@ function boxWarnings(g=G){
   if(P.web<2) w.push('Wood under 2 mm between cells may snap where it runs across the grain.');
   if(P.printer==='fdm') w.push('The hinges print upright as one piece; on FDM the flat knuckle ends can sag and fuse. Print the test hinges first and pick the clearance that turns freely.');
   if(g&&g.openPct>60) w.push('Over 60% open area makes the veneer delicate to handle. Try thicker wood between cells.');
+  const wc=windowCrossings(P.plants);
+  if(wc.length) w.push(`${wc.length===1?'One plant runs':wc.length+' plants run'} into a hinge or latch window (marked ⚠). The veneer is cut away there, so the plant is cut off.`);
   if(g&&g.crossings&&g.crossings.length) w.push(`${g.crossings.length===1?'One tree runs':g.crossings.length+' trees run'} into a corner strip (marked ⚠). The strip stays solid wood, so it cuts through the tree.`);
   if(P.twig<3&&(P.plants||[]).some(p=>p.kind==='fern'&&FINE_FERNS.includes(p.type))) w.push('Maidenhair and bracken leaflets are fine; a twig width of 3 mm or more cuts them more reliably.');
   return w;
@@ -1763,7 +1799,7 @@ for(const [g,key,label,min,max,step,unit,holder,kind] of SLIDERS){
     const v=+inp.value;
     // positions are in mm along the wall strip, so they follow it when the box changes size
     if((key==='length'||key==='depth'||key==='veneer')&&P.plants){
-      const f=boxDims({...P,[key]:v}).W/boxDims(P).W; for(const pl of P.plants) pl.x=Math.round(pl.x*f*10)/10;
+      rescalePlants(P.plants,P,{...P,[key]:v});
     }
     o[key]=v; show(v);
     if(kind!=='random') changed();
@@ -1851,48 +1887,69 @@ function makeTextures(){
     tex[f.id]=c;
   }
 }
-// orthographic view: yaw `rot` around the vertical, fixed 25 degree pitch; the lid turns about the hinge axis
+// orthographic view: yaw `rot` around the vertical, `pitch` down from the horizon, zoom and pan on screen;
+// the lid turns about the hinge axis
+let pitch=25*Math.PI/180, zoom=1, panX=0, panY=0;
+const ZMIN=0.6, ZMAX=10;
+function viewOrigin(w,h){const open=Math.min(1,lidAngle/100); return [w/2+panX, h/2+12+open*h*0.1+panY];}
 function drawBox(){
   if(!G||!tex) return;
   const dpr=Math.min(2,window.devicePixelRatio||1), w=cv.clientWidth||600, h=cv.clientHeight||400;
   if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr); cv.height=Math.round(h*dpr);}
   ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,w,h);
-  const d=boxDims(), t2=d.t2, L=d.L, D=d.D, H=d.H, hb=d.hb, hl=d.hl, R=hwSpec().R;
-  const cx=L/2, cy=D/2, cz=(H+t2)/2, pitch=25*Math.PI/180, cs=Math.cos(rot), sn=Math.sin(rot), cp=Math.cos(pitch), sp=Math.sin(pitch);
+  const d=boxDims(), t2=d.t2, L=d.L, D=d.D, H=d.H, hb=d.hb, hl=d.hl, AX=hwSpec().axisA;
+  const cx=L/2, cy=D/2, cz=(H+t2)/2, cs=Math.cos(rot), sn=Math.sin(rot), cp=Math.cos(pitch), sp=Math.sin(pitch);
   // the open lid needs more room above the box: zoom out and drop the view a little as it opens
-  const open=Math.min(1,lidAngle/100), size=Math.hypot(d.Lt,d.Dt,H+t2), scale=Math.min(w,h)*0.78/size*(1-0.22*open);
-  // lid rotation about the axis along x at y = D + R, z = hb
+  const open=Math.min(1,lidAngle/100), size=Math.hypot(d.Lt,d.Dt,H+t2), scale=Math.min(w,h)*0.78/size*(1-0.22*open)*zoom;
+  const [ox,oy]=viewOrigin(w,h);
+  // lid rotation about the axis along x at y = D + axisA, z = hb
   const al=lidAngle*Math.PI/180, ca=Math.cos(al), sa=Math.sin(al);
-  const lidP=([x,y,z])=>{const dy=y-(D+R), dz=z-hb; return [x,D+R+dy*ca+dz*sa,hb-dy*sa+dz*ca];};
+  const lidP=([x,y,z])=>{const dy=y-(D+AX), dz=z-hb; return [x,D+AX+dy*ca+dz*sa,hb-dy*sa+dz*ca];};
   const lidN=([x,y,z])=>[x,y*ca+z*sa,-y*sa+z*ca];
   const view=([x,y,z])=>{const X=x-cx,Y=y-cy,Z=z-cz, x1=X*cs+Y*sn, y1=-X*sn+Y*cs;
-    return [w/2+x1*scale, h/2+12+open*h*0.1-(Z*cp+y1*sp)*scale, y1*cp-Z*sp];};
+    return [ox+x1*scale, oy-(Z*cp+y1*sp)*scale, y1*cp-Z*sp];};
   const depthN=([x,y,z])=>{const y1=-x*sn+y*cs; return y1*cp-z*sp;};
   const light=n=>{const l=[-0.4,-0.6,0.7], m=Math.hypot(...l); return (n[0]*l[0]+n[1]*l[1]+n[2]*l[2])/m;};
+  // groups: 0 inside of the box, 1 inside of the lid, 2 everything outside (always in front of the insides)
   const quads=[];
   // a textured face: origin O (texture top-left), U along the texture's width, V down its height
   const face=(id,O,U,V,n,lid)=>{
     const tr=lid?lidP:p=>p, nn=lid?lidN(n):n;
     const o=tr(O), u=tr([O[0]+U[0],O[1]+U[1],O[2]+U[2]]), v=tr([O[0]+V[0],O[1]+V[1],O[2]+V[2]]);
-    quads.push({id,o,u,v,n:nn});
+    quads.push({id,o,u,v,n:nn,grp:2});
   };
-  const flatQ=(pts,n,fill,lid)=>{const tr=lid?lidP:p=>p; quads.push({pts:pts.map(tr),n:lid?lidN(n):n,fill});};
+  const flatQ=(pts,n,fill,lid,grp=2)=>{const tr=lid?lidP:p=>p; quads.push({pts:pts.map(tr),n:lid?lidN(n):n,fill,grp});};
   const walls=[['front',[-t2,-t2],[L+2*t2,0],[0,-1]],['right',[L+t2,0],[0,D],[1,0]],
     ['back',[L+t2,D+t2],[-(L+2*t2),0],[0,1]],['left',[-t2,D],[0,-D],[-1,0]]];
-  for(const [id,[ox,oy],[ux,uy],[nx,ny]] of walls){
-    face(id+'-box',[ox,oy,hb],[ux,uy,0],[0,0,-hb],[nx,ny,0],false);
-    face(id+'-lid',[ox,oy,H],[ux,uy,0],[0,0,-hl],[nx,ny,0],true);
+  for(const [id,[ox2,oy2],[ux,uy],[nx,ny]] of walls){
+    face(id+'-box',[ox2,oy2,hb],[ux,uy,0],[0,0,-hb],[nx,ny,0],false);
+    face(id+'-lid',[ox2,oy2,H],[ux,uy,0],[0,0,-hl],[nx,ny,0],true);
   }
   face('top',[-t2,D+t2,H+t2],[d.Lt,0,0],[0,-d.Dt,0],[0,0,1],true);
-  // the rim and inside of the box, and the underside of the lid (seen when the lid is open)
-  const p=d.ply, rect=(z,a)=>[[a,a,z],[L-a,a,z],[L-a,D-a,z],[a,D-a,z]];
+  // with the lid open: the rims (veneer and plywood edges), the plywood inside of both trays
+  const p=d.ply;
   if(lidAngle>0.5){
-    flatQ(rect(hb,-t2),[0,0,1],'#d8c39a',false);
-    flatQ(rect(hb+0.01,p),[0,0,1],'#3a2a1d',false);
-    flatQ(rect(hb,-t2).reverse(),[0,0,-1],'#d8c39a',true);
-    flatQ(rect(hb-0.01,p).reverse(),[0,0,-1],'#b89f78',true);
+    const PLY='#e3cfa6', PLYIN='#d6bf93', EDGE='#cdb489';
+    for(const lid of [false,true]){
+      const up=lid?-1:1, grp=lid?1:0, z=hb;
+      // rim: a ring from the veneer's outside to the plywood's inside face
+      const ring=[[[-t2,-t2],[L+t2,p]],[[-t2,D-p],[L+t2,D+t2]],[[-t2,p],[p,D-p]],[[L-p,p],[L+t2,D-p]]];
+      for(const [[x0,y0],[x1,y1]] of ring) flatQ([[x0,y0,z],[x1,y0,z],[x1,y1,z],[x0,y1,z]],[0,0,up],EDGE,lid,2);
+      // floor (box) or ceiling (lid) and the four inner walls
+      const zf=lid?H-p:p, z0=Math.min(z,zf), z1=Math.max(z,zf);
+      flatQ([[p,p,zf],[L-p,p,zf],[L-p,D-p,zf],[p,D-p,zf]],[0,0,up],PLYIN,lid,grp);
+      flatQ([[p,p,z0],[L-p,p,z0],[L-p,p,z1],[p,p,z1]],[0,1,0],PLY,lid,grp);
+      flatQ([[p,D-p,z0],[L-p,D-p,z0],[L-p,D-p,z1],[p,D-p,z1]],[0,-1,0],PLY,lid,grp);
+      flatQ([[p,p,z0],[p,D-p,z0],[p,D-p,z1],[p,p,z1]],[1,0,0],PLY,lid,grp);
+      flatQ([[L-p,p,z0],[L-p,D-p,z0],[L-p,D-p,z1],[L-p,p,z1]],[-1,0,0],PLY,lid,grp);
+    }
   }
-  // back to front; skip faces turned away
+  // soft shadow on the ground under the box
+  const foot=[[-t2,-t2,0],[L+t2,-t2,0],[L+t2,D+t2,0],[-t2,D+t2,0]].map(view);
+  ctx.save(); ctx.shadowColor='rgba(60,40,20,0.35)'; ctx.shadowBlur=28*Math.min(2,zoom); ctx.shadowOffsetY=6;
+  ctx.beginPath(); foot.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y)); ctx.closePath();
+  ctx.fillStyle='rgba(60,40,20,0.18)'; ctx.fill(); ctx.restore();
+  // skip faces turned away; draw the insides first (the farther one first), then the outside back to front
   const items=[];
   for(const q of quads){
     if(depthN(q.n)>=0.001) continue;
@@ -1900,20 +1957,22 @@ function drawBox(){
     const sp2=pts.map(view);
     items.push({q,sp:sp2,depth:sp2.reduce((s,x)=>s+x[2],0)/sp2.length});
   }
-  items.sort((a,b)=>b.depth-a.depth);
+  const gd=g=>{const a=items.filter(i=>i.q.grp===g); return a.length?a.reduce((s,i)=>s+i.depth,0)/a.length:0;};
+  const rank=gd(0)>=gd(1)?{0:0,1:1,2:2}:{0:1,1:0,2:2};
+  items.sort((a,b)=>rank[a.q.grp]-rank[b.q.grp]||b.depth-a.depth);
   for(const {q,sp} of items){
-    const shade=Math.max(0,0.45-0.45*Math.max(0,light(q.n)));
+    const shade=Math.max(0,0.42-0.42*Math.max(0,light(q.n)));
     if(q.fill){
       ctx.setTransform(dpr,0,0,dpr,0,0);
       ctx.beginPath(); sp.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y)); ctx.closePath();
-      ctx.fillStyle=q.fill; ctx.fill(); ctx.fillStyle=`rgba(0,0,0,${shade})`; ctx.fill();
+      ctx.fillStyle=q.fill; ctx.fill(); ctx.fillStyle=`rgba(40,25,10,${shade})`; ctx.fill();
       continue;
     }
     const im=tex[q.id]; if(!im) continue;
     const [o,u,,v]=sp, tw=im.width, th=im.height;
     ctx.setTransform(dpr*(u[0]-o[0])/tw,dpr*(u[1]-o[1])/tw,dpr*(v[0]-o[0])/th,dpr*(v[1]-o[1])/th,dpr*o[0],dpr*o[1]);
     ctx.drawImage(im,0,0);
-    ctx.fillStyle=`rgba(0,0,0,${shade})`; ctx.fillRect(0,0,tw,th);
+    ctx.fillStyle=`rgba(40,25,10,${shade})`; ctx.fillRect(0,0,tw,th);
   }
   ctx.setTransform(dpr,0,0,dpr,0,0);
 }
@@ -1926,12 +1985,54 @@ function loop(now){
   requestAnimationFrame(loop);
 }
 const stage=$('#stage');
-stage.addEventListener('pointerdown',e=>{if(e.target.closest('button')) return; dragging=true; lastX=e.clientX; stage.setPointerCapture(e.pointerId);});
-stage.addEventListener('pointermove',e=>{if(!dragging) return; rot+=(e.clientX-lastX)*0.01; lastX=e.clientX; dirty=true;});
-const end=()=>{dragging=false;}; stage.addEventListener('pointerup',end); stage.addEventListener('pointercancel',end);
-function setSpin(on){
+// zoom by factor k keeping the screen point (mx, my) still
+function viewZoom(k,mx,my){
+  const w=cv.clientWidth||600, h=cv.clientHeight||400, nz=Math.min(ZMAX,Math.max(ZMIN,zoom*k)); k=nz/zoom;
+  if(mx===undefined){mx=w/2; my=h/2;}
+  const [ox,oy]=viewOrigin(w,h);
+  panX+=(mx-ox)*(1-k); panY+=(my-oy)*(1-k); zoom=nz;
+  if(spin) setSpin(false,false);
+  stage.dataset.zoom=String(+zoom.toFixed(3)); dirty=true;
+}
+function resetView(){zoom=1; panX=0; panY=0; pitch=25*Math.PI/180; stage.dataset.zoom='1'; dirty=true;}
+stage.dataset.zoom='1';
+const pts=new Map(); let pinch=0, panning=false, lastY=0;
+const local=e=>{const r=cv.getBoundingClientRect(); return [e.clientX-r.left,e.clientY-r.top];};
+stage.addEventListener('pointerdown',e=>{
+  if(e.target.closest('button')) return;
+  pts.set(e.pointerId,[e.clientX,e.clientY]); try{stage.setPointerCapture(e.pointerId);}catch(err){}
+  if(pts.size===2){const [a,b]=[...pts.values()]; pinch=Math.hypot(a[0]-b[0],a[1]-b[1]); dragging=false; return;}
+  dragging=true; panning=e.shiftKey||e.button===1||e.button===2; lastX=e.clientX; lastY=e.clientY;
+});
+stage.addEventListener('pointermove',e=>{
+  if(!pts.has(e.pointerId)) return;
+  pts.set(e.pointerId,[e.clientX,e.clientY]);
+  if(pts.size===2){
+    const [a,b]=[...pts.values()], dd=Math.hypot(a[0]-b[0],a[1]-b[1]), r=cv.getBoundingClientRect();
+    if(pinch>0) viewZoom(dd/pinch,(a[0]+b[0])/2-r.left,(a[1]+b[1])/2-r.top);
+    pinch=dd; return;
+  }
+  if(!dragging) return;
+  const dx=e.clientX-lastX, dy=e.clientY-lastY; lastX=e.clientX; lastY=e.clientY;
+  if(panning){panX+=dx; panY+=dy;}
+  else {rot+=dx*0.01; pitch=Math.min(85*Math.PI/180,Math.max(5*Math.PI/180,pitch+dy*0.006));}
+  dirty=true;
+});
+const end=e=>{pts.delete(e.pointerId); if(pts.size<2) pinch=0; if(!pts.size) dragging=false;};
+stage.addEventListener('pointerup',end); stage.addEventListener('pointercancel',end);
+stage.addEventListener('contextmenu',e=>e.preventDefault());
+stage.addEventListener('wheel',e=>{
+  e.preventDefault();
+  const [mx,my]=local(e), dy=e.deltaMode===1?e.deltaY*16:e.deltaY;
+  viewZoom(Math.exp(-dy*0.0015),mx,my);
+},{passive:false});
+stage.addEventListener('dblclick',e=>{if(!e.target.closest('button')) resetView();});
+$('#viewIn').addEventListener('click',()=>viewZoom(1.4));
+$('#viewOut').addEventListener('click',()=>viewZoom(1/1.4));
+$('#viewReset').addEventListener('click',resetView);
+function setSpin(on,remember=true){
   spin=on; $('#spinBtn').setAttribute('aria-pressed',String(on)); $('#spinBtn').textContent=on?'Stop spinning':'Spin';
-  try{localStorage.setItem('veneer-box-spin',on?'1':'0');}catch(e){}
+  if(remember) try{localStorage.setItem('veneer-box-spin',on?'1':'0');}catch(e){}
 }
 $('#spinBtn').addEventListener('click',()=>setSpin(!spin));
 let spinPref=null; try{spinPref=localStorage.getItem('veneer-box-spin');}catch(e){}
@@ -1957,11 +2058,11 @@ function plantName(i){
   return pl.kind==='tree'?`Tree ${n} · ${pl.type}`:pl.kind==='bush'?`Bush ${n} · ${BUSH_LABELS[pl.type]}`:`Fern ${n} · ${FERN_LABELS[pl.type]}`;
 }
 function renderList(){
-  const ul=$('#plist'), bad=new Set(cornerCrossings(P.plants)); ul.innerHTML='';
+  const ul=$('#plist'), bad=new Set(cornerCrossings(P.plants)), win=new Set(windowCrossings(P.plants)); ul.innerHTML='';
   P.plants.forEach((pl,i)=>{
     const li=document.createElement('li'), b=document.createElement('button');
     b.type='button'; b.className='pitem'; b.setAttribute('aria-pressed',String(i===selected));
-    b.innerHTML=`<span>${plantName(i)}${bad.has(i)?' <span class="warn-dot" title="Runs into a corner strip">⚠</span>':''}</span><small>${Math.round(pl.x)} mm</small>`;
+    b.innerHTML=`<span>${plantName(i)}${bad.has(i)?' <span class="warn-dot" title="Runs into a corner strip">⚠</span>':win.has(i)?' <span class="warn-dot" title="Runs into a hinge or latch window">⚠</span>':''}</span><small>${Math.round(pl.x)} mm</small>`;
     b.addEventListener('click',()=>select(i===selected?-1:i));
     li.appendChild(b); ul.appendChild(li);
   });

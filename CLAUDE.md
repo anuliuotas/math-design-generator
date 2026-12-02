@@ -230,13 +230,18 @@ area under about 60%, panel width must fit the laser bed (at 40 cm diameter use 
   across it, so trees reach up into the lid. The lid top is cells only (`topLayout()`).
 - **Printed parts** (STL, print orientation: x out of the box, y up, z along the hinge axis), all from
   `hwSpec()`: two print-in-place knuckle hinges on the back at `Lf/5` and `4 Lf/5` (5 knuckles,
-  30 mm long, integral pin r 1.4, bore pin + clearance, a stop ear that meets the other leaf at
-  ~105°); a latch (flexing tongue with a lip on the lid, a ridge on the box, tongue 0.9 mm SLA /
+  30 mm long, integral pin r 1.4, bore pin + clearance, axis `R + clearance` out from the plywood so the
+  turning knuckles clear its edges, a stop ear that meets the other leaf at ~105°); a latch (flexing tongue with a lip on the lid, a ridge on the box, tongue 0.9 mm SLA /
   1.6 mm FDM) at the front centre; four **corner locators** (L, 10 mm legs) glued in the box's inner
   corners, standing 4 mm above the rim and set in by the clearance above it so the lid drops over them
   (they replace a plywood liner, which would have had zero clearance). Every part has tabs (5 x 3 mm,
   `ply` deep) that glue into slots cut through the plywood (tab + clearance all round); the veneer has
   a window at each mount, so parts sit on the plywood. `clearance`: SLA 0.2, FDM 0.35 by default.
+- **Limits**: the shortest box is `minBoxLength()` (two hinge windows at `Lf/5` and `4 Lf/5` kept
+  `corner/2 + 2` mm off the corners, about 93 mm by default). `BOX_LIMITS` holds every number setting's
+  range (the page's sliders); project files are clamped into it. When the veneer stack `t2` is wider than
+  half the corner strip, the ends of the front and back veneer (which cover the side veneer's edges) are
+  kept solid for `t2`. Plants that run into a hinge or latch window are warned about (`windowCrossings`).
 - **Sheets**: parts are shelf-packed on `sheetW x sheetH` sheets, stacked 10 mm apart. Veneer faces are
   turned so their grain follows the sheet's (`sheetGrain`: grain along the sheet's long or short side);
   a face that cannot fit with its grain right is an error naming it.
@@ -256,4 +261,9 @@ Same editor as the lampshade (plant list, drag along the unrolled walls, undo/re
 `veneer-box-project`), a rotating 3D preview with an "Open lid" button (canvas 2D, orthographic,
 face textures in the chosen veneer colours), the lid top, a large view (walls, veneer as cut, plywood
 as cut), and save buttons for every output (several files go into one ZIP). Changing length, depth or
-veneer scales plant positions with the strip.
+veneer keeps each plant at the same fraction of its own face (`rescalePlants`).
+The page is light only (no dark scheme). The 3D view: drag turns (x) and tilts (y, 5-85°), Shift-,
+middle- or right-drag pans, wheel or pinch zooms around the pointer (0.6-10x), the − + buttons zoom
+about the centre, double-click or "Reset view" resets. With the lid open it draws the plywood rims,
+floor, ceiling and inner walls (insides drawn first, the farther one first, then the outside back to
+front); zooming stops the spin for that visit without changing the remembered spin setting.
